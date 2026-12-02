@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quanto vira em dólar? · Hacklab Glina 2026 · Desafio 2</title>
+  <meta name="description" content="Simulador didático e fictício: veja, passo a passo, para onde vai cada real que você investe até virar cotas. Um único campo, recibo de uma tela.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#234F5E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#simular">Pular para o simulador</a>
+
+  <div class="faixa-ficticio" role="note">
+    <strong>Tudo aqui é FICTÍCIO.</strong> Simulação didática: sem cotação real, sem oferta, sem recomendação e sem promessa de rentabilidade.
+  </div>
+
+  <header class="topo" id="topo">
+    <div class="wrap topo-in">
+      <p class="marca"><img class="marca-lina" src="assets/lina/rosto.webp" alt="" width="34" height="44"> Hacklab Glina 2026 · Desafio 2</p>
+      <nav aria-label="Seções da página">
+        <a href="#simular">Simular</a>
+        <a href="#caminho">Caminho</a>
+        <a href="#cenarios">Cenários</a>
+        <a href="#recibo">Recibo</a>
+        <a href="#resgate">Resgate</a>
+        <a href="#kyc">Documentos</a>
+        <a href="#como">Como calculamos</a>
+      </nav>
+    </div>
+    <div class="toldo" aria-hidden="true"></div>
+  </header>
+
+  <!-- Barra compacta: acompanha a pessoa depois que o campo grande sai da tela -->
+  <div id="dock" class="dock" role="region" aria-label="Valor do aporte e resultado" aria-hidden="true" inert>
+    <div class="wrap dock-in">
+      <div class="dock-campo">
+        <span class="dock-pre" aria-hidden="true">R$</span>
+        <input id="aporte-mini" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+               aria-label="Quanto você quer investir? Valor em reais" aria-invalid="false">
+      </div>
+      <div id="dock-abas" class="dock-abas" role="group" aria-label="Cenário"></div>
+      <div id="dock-res" class="dock-res"></div>
+      <details class="dock-menu">
+        <summary>Seções</summary>
+        <nav aria-label="Ir para a seção">
+          <a href="#simular">Simular</a>
+          <a href="#caminho">Caminho do dinheiro</a>
+          <a href="#cenarios">Cenários</a>
+          <a href="#recibo">Recibo</a>
+          <a href="#resgate">Resgate</a>
+          <a href="#kyc">Documentos</a>
+          <a href="#como">Como calculamos</a>
+        </nav>
+      </details>
+    </div>
+    <div class="toldo toldo-fino" aria-hidden="true"></div>
+  </div>
+
+  <main>
+    <!-- 1. ENTRADA ÚNICA -->
+    <section id="simular" class="wrap hero" aria-labelledby="h-simular">
+      <div class="hero-grid">
+        <div class="hero-texto">
+          <p class="selo">Simulador didático</p>
+          <h1 id="h-simular">Quanto vira em dólar?</h1>
+          <p class="lead">Você manda reais. Recebe cotas. No meio do caminho, cada custo é pequeno e legítimo. Aqui você vê <strong>para onde foi cada centavo</strong>.</p>
+        </div>
+
+        <div class="hero-lina">
+          <p class="balao balao-baixo">Oi, eu sou a Lina! Digite um valor e eu te mostro o caminho de cada centavo.</p>
+          <img src="assets/lina/ola.webp" alt="A Lina acenando" width="261" height="520">
+        </div>
+
+        <form id="form" class="entrada cartao" novalidate autocomplete="off">
+          <label for="aporte" class="entrada-rotulo">Quanto você quer investir?</label>
+          <div class="campo">
+            <span class="campo-pre" aria-hidden="true">R$</span>
+            <input id="aporte" name="aporte" type="text" inputmode="decimal" value="10.200,00"
+                   aria-describedby="aporte-ajuda aporte-erro" aria-invalid="false" spellcheck="false">
+          </div>
+          <p id="aporte-ajuda" class="ajuda">Digite um valor fictício. Exemplo: 10.200,00</p>
+          <p id="aporte-erro" class="erro" role="alert" hidden></p>
+          <div class="exemplos" role="group" aria-label="Valores de exemplo">
+            <span class="exemplos-rotulo">Experimente:</span>
+            <button type="button" class="chip" data-valor="1.000,00">R$ 1.000</button>
+            <button type="button" class="chip" data-valor="10.200,00">R$ 10.200</button>
+            <button type="button" class="chip" data-valor="50.000,00">R$ 50.000</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="manchete" class="manchete" aria-live="polite"></div>
+      <div id="destino" class="destino cartao"></div>
+
+      <details class="avancado">
+        <summary>Alerta de custo (opcional)</summary>
+        <div class="avancado-in">
+          <label for="limite">Me avise se o custo total passar de <output id="limite-valor">5%</output> do que eu enviei.</label>
+          <input id="limite" type="range" min="1" max="10" step="0.5" value="5">
+          <p class="ajuda">Não muda o cálculo. Só acende um aviso quando o custo passa do limite que você escolheu.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. CAMINHO DO DINHEIRO -->
+    <section id="caminho" class="wrap secao" aria-labelledby="h-caminho">
+      <div class="cab">
+        <div class="cab-txt">
+          <h2 id="h-caminho">O caminho do dinheiro</h2>
+          <p class="sub">Cinco etapas, sempre nesta ordem. Em cada uma você vê o valor antes, o valor depois e o que ficou pelo caminho.</p>
+        </div>
+        <div class="cab-lina">
+          <p class="balao">Cada etapa tira um pedacinho. Vem ver onde!</p>
+          <img src="assets/lina/explicando.webp" alt="A Lina apontando" width="339" height="520" loading="lazy" decoding="async">
+        </div>
+      </div>
+      <div id="abas" class="abas" role="group" aria-label="Escolha o cenário"></div>
+      <ol id="passos" class="passos"></ol>
+      <div id="bases"></div>
+    </section>
+
+    <!-- 3. CENÁRIOS -->
+    <section id="cenarios" class="wrap secao" aria-labelledby="h-cenarios">
+      <div class="cab">
+        <div class="cab-txt">
+          <h2 id="h-cenarios">Mesmo aporte, três cenários</h2>
+          <p class="sub">O que muda quando o dólar sobe, ou quando a tabela de custos é menor?</p>
+        </div>
+        <div class="cab-lina">
+          <p class="balao">Mesmo dinheiro, dólar diferente. Será que muda muito?</p>
+          <img src="assets/lina/comparando.webp" alt="A Lina com as mãos abertas, comparando" width="318" height="520" loading="lazy" decoding="async">
+        </div>
+      </div>
+      <div id="comparacao"></div>
+      <h3>A taxa fixa pesa mais em aporte pequeno</h3>
+      <div id="tres-aportes"></div>
+    </section>
+
+    <!-- 4. RECIBO -->
+    <section id="recibo" class="wrap secao" aria-labelledby="h-recibo">
+      <h2 id="h-recibo">Seu recibo</h2>
+      <p class="sub">Uma tela. A Lina explica cada linha em uma frase. Mude o valor na barra de cima e o recibo muda na hora.</p>
+      <div id="recibo-corpo"></div>
+      <div class="acoes">
+        <button type="button" id="btn-link" class="btn">Copiar link deste recibo</button>
+        <button type="button" id="btn-imprimir" class="btn btn-sec">Imprimir ou salvar em PDF</button>
+        <button type="button" id="btn-ouvir" class="btn btn-sec" aria-pressed="false" hidden>Ouvir o recibo</button>
+        <span id="aviso-copiar" class="aviso-ok" role="status"></span>
+      </div>
+      <div id="quiz" class="quiz cartao" hidden></div>
+    </section>
+
+    <!-- 5. RESGATE -->
+    <section id="resgate" class="wrap secao" aria-labelledby="h-resgate">
+      <div class="cab">
+        <div class="cab-txt">
+          <h2 id="h-resgate">E se eu quiser sair?</h2>
+          <p class="sub">O caminho de volta: das cotas para os reais na sua conta.</p>
+        </div>
+        <div class="cab-lina">
+          <p class="balao">Entrar e sair também tem custo. Olha só!</p>
+          <img src="assets/lina/cofrinho.webp" alt="A Lina abraçando um cofrinho" width="271" height="520" loading="lazy" decoding="async">
+        </div>
+      </div>
+      <div id="resgate-corpo"></div>
+    </section>
+
+    <!-- 6. KYC FICTÍCIO -->
+    <section id="kyc" class="wrap secao" aria-labelledby="h-kyc">
+      <div class="cab">
+        <div class="cab-txt">
+          <h2 id="h-kyc">Documentos de cadastro (fictícios)</h2>
+          <p class="sub">Para investir, a estrutura confere quem você é. Isso é <strong>conferência de cadastro, não custo</strong>: pendência de documento não muda a conta de cotas.</p>
+        </div>
+        <div class="cab-lina">
+          <p class="balao">Vou conferir a lista com você.</p>
+          <img src="assets/lina/prancheta.webp" alt="A Lina com uma prancheta" width="279" height="520" loading="lazy" decoding="async">
+        </div>
+      </div>
+      <div id="kyc-corpo"></div>
+    </section>
+
+    <!-- 7. COMO CALCULAMOS -->
+    <section id="como" class="wrap secao" aria-labelledby="h-como">
+      <h2 id="h-como">Como calculamos</h2>
+      <p class="sub">Tudo publicado: parâmetros, ordem das cobranças, arredondamento, memória de cálculo e uma conta de conferência independente.</p>
+      <div id="como-corpo"></div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="toldo toldo-rodape" aria-hidden="true"></div>
+    <div class="wrap">
+      <p><strong>Aviso.</strong> Projeto criado para o Hacklab Glina 2026, Desafio 2. Os valores, a cotação, o IOF, o spread, a taxa e o preço da cota são <strong>didáticos e fictícios</strong>. Não são alíquotas, condições ou cotações reais. Esta página não oferece, intermedeia, distribui nem recomenda investimentos, e não promete rentabilidade.</p>
+      <p>Pessoas, documentos e endereços exibidos são inventados. Nenhum dado é enviado a servidor: tudo roda no seu navegador.</p>
+      <p class="peq-claro">Mascote Lina: kit oficial do Hacklab Glina, usada sem alterar proporções nem cores.</p>
+    </div>
+  </footer>
+
+  <aside id="guia" class="guia" aria-label="Lina, sua guia" hidden>
+    <p id="guia-fala" class="balao guia-fala"></p>
+    <div class="guia-boneca">
+      <button type="button" id="guia-fechar" class="guia-fechar" aria-label="Dispensar a Lina guia">×</button>
+      <div id="guia-lina" class="guia-lina"><img id="guia-img" src="assets/lina/ola.webp" alt="" width="261" height="520" decoding="async"></div>
+    </div>
+  </aside>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
