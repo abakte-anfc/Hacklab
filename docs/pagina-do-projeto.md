@@ -12,10 +12,10 @@ Quem investe fora do país envia reais e recebe menos cotas do que esperava, por
 Link público, não listado ou público, nunca privado: `<COLE O LINK>`. Roteiro em [`roteiro-video.md`](roteiro-video.md).
 
 ## (iv) Código-fonte (repositório público)
-`<COLE O LINK DO GITHUB>`
+https://github.com/abakte-anfc/Hacklab
 
 ## (v) Demo (abre no navegador, sem login nem instalação)
-`<COLE O LINK DA DEMO>` — abra em aba anônima antes de enviar.
+https://abakte-anfc.github.io/Hacklab/ — abra em aba anônima antes de enviar.
 
 ## (vi) Detalhes do projeto (documentação técnica)
 

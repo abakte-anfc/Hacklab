@@ -4,7 +4,7 @@ Simulador didático e **fictício**: a pessoa digita um único valor em reais e 
 
 > Tudo aqui é fictício. Sem cotação real, sem oferta, sem recomendação e sem promessa de rentabilidade. O IOF de 1% é uma hipótese didática, não a alíquota real.
 
-**Demo:** `COLE_AQUI_O_LINK_PUBLICO_DA_DEMO` · **Vídeo pitch:** `COLE_AQUI_O_LINK_DO_VIDEO`
+**Demo:** https://abakte-anfc.github.io/Hacklab/ · **Recibo do exemplo A:** https://abakte-anfc.github.io/Hacklab/?v=1020000&c=A · **Vídeo pitch:** `COLE_AQUI_O_LINK_DO_VIDEO`
 
 ## O que entrega (nível "Difícil", com os níveis Fácil e Médio incluídos)
 
@@ -114,4 +114,4 @@ Usamos o **Claude (Anthropic)** como assistente para: ler o edital, o enunciado 
 
 ## Evento
 
-Hacklab Glina 2026 · Edital nº 01/2026 · Desafio 2 ("Quanto vira em dólar?"). Equipe: `NOME_DA_EQUIPE` — `INTEGRANTES`.
+Hacklab Glina 2026 · Edital nº 01/2026 · Desafio 2 ("Quanto vira em dólar?"). Equipe **R&V**: Rikelme Batista e João Vitor Gonçalves.
