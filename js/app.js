@@ -8,6 +8,15 @@
   const brl = E.formatBRL, usd = E.formatUSD, tx = E.formatTaxaCambio, pct = E.formatPct;
   // Preço do dólar para leigos: 2 casas, como dinheiro (R$ 5,10). As 4 casas ficam só na seção técnica.
   const dol = (x) => brl(Math.round(Number(x) / 100));
+  /** Etiqueta colorida com o cenário atual (cada cenário tem a sua cor). */
+  const seloCenario = (cen) => '<p class="selo-cen" data-cen="' + cen.id + '"><span>Cenário ' + cen.id + '</span>' + cen.nome + '</p>';
+  /** "Você recebe 18 cotas a menos que no A." */
+  function difCotas(sim) {
+    const base = E.simular(sim.entrada.aporteCentavos, E.CENARIOS[0]);
+    if (sim.resultado.bloqueio || base.resultado.bloqueio) return '';
+    const d = sim.resultado.cotas - base.resultado.cotas;
+    return d === 0 ? 'O número de cotas é o mesmo do A.' : 'Você recebe <strong>' + cotasTxt(Math.abs(d)) + ' a ' + (d < 0 ? 'menos' : 'mais') + '</strong> que no A.';
+  }
   /** Uma frase que diz o que muda neste cenário em relação ao A (vazio no próprio A). */
   function explicaCenario(cen, curto) {
     const A0 = E.CENARIOS[0];
@@ -107,10 +116,10 @@
         'Neste cenário o mínimo é <strong>' + brl(minimo()) + '</strong>.</p>';
     } else {
       el.className = 'manchete';
-      txt = '<p class="manchete-grande">Seus ' + brl(sim.entrada.aporteCentavos) + ' viram <strong class="num-cotas">' + cotasTxt(r.cotas) + '</strong>.</p>' +
+      txt = seloCenario(sim.cenario) + '<p class="manchete-grande">Seus ' + brl(sim.entrada.aporteCentavos) + ' viram <strong class="num-cotas">' + cotasTxt(r.cotas) + '</strong>.</p>' +
         '<p>O caminho custou <strong>' + brl(c.total) + '</strong> (' + pct(c.totalBp) + ' do que você enviou)' +
         (r.saldoResidualUsdCentavos > 0 ? ' e sobraram <strong>' + usd(r.saldoResidualUsdCentavos) + '</strong> de troco em dólar.' : '.') + '</p>' +
-        (explicaCenario(sim.cenario) ? '<p class="manchete-cenario">' + explicaCenario(sim.cenario) + '</p>' : '');
+        (explicaCenario(sim.cenario) ? '<p class="manchete-cenario">' + explicaCenario(sim.cenario) + ' ' + difCotas(sim) + '</p>' : '');
     }
     el.innerHTML = '<div class="manchete-txt">' + txt + '</div>' + linaImg(pose, 'manchete-lina', alt);
   }
@@ -442,7 +451,7 @@
         (c.arredondamento < 0 ? ' − ' + brl(-c.arredondamento) + ' de centavos' : '') + (sim.conferencia.ok ? ' ✓' : ' ✗') + ' <span class="peq">(dólares convertidos pelo dólar do dia, ' + dol(cen.cotacaoX10000) + ')</span>';
     }
     $('#recibo-corpo').innerHTML = '<article id="recibo-card" class="recibo" aria-label="Recibo de simulação"><div class="toldo toldo-recibo" aria-hidden="true"></div><div class="carimbo" aria-hidden="true">FICTÍCIO</div>' +
-      '<header class="recibo-topo">' + AVATAR + '<div><p class="recibo-t">Recibo de simulação</p><p class="peq">' + (r.bloqueio ? '<strong>Operação bloqueada</strong> · ' : '') + 'Cenário ' + cen.id + ' · dólar do dia ' + dol(cen.cotacaoX10000) + ' · margem ' + pct(cen.spreadBp) + ' · taxa ' + usd(cen.taxaUsdCentavos) + '</p></div></header>' +
+      '<header class="recibo-topo">' + AVATAR + '<div><p class="recibo-t">Recibo de simulação <span class="selo-mini" data-cen="' + cen.id + '">Cenário ' + cen.id + '</span></p><p class="peq">' + (r.bloqueio ? '<strong>Operação bloqueada</strong> · ' : '') + 'Cenário ' + cen.id + ' · dólar do dia ' + dol(cen.cotacaoX10000) + ' · margem ' + pct(cen.spreadBp) + ' · taxa ' + usd(cen.taxaUsdCentavos) + '</p></div></header>' +
       '<p class="lina-fala' + (explicaCenario(cen) && !r.bloqueio ? ' rec-cenario' : '') + '">' + (explicaCenario(cen) && !r.bloqueio ? explicaCenario(cen, true) : fala) + '</p>' +
       '<ul class="rl-lista">' + itens.join('') + '</ul>' +
       '<p class="rec-conta ' + (sim.conferencia.ok ? 'ok' : 'erro-conta') + '">' + conta + '</p>' +
@@ -640,6 +649,7 @@
   // ------------------------------------------------------------- orquestração
   function renderTudo() {
     largarExplicacao();
+    document.body.dataset.cen = state.cenarioId;
     const sims = todos();
     const sim = sims.find((s) => s.cenario.id === state.cenarioId);
     ultima = sim;
@@ -681,7 +691,7 @@
       const t = e.target.closest('button');
       if (t) {
         if (t.dataset.valor) { hero.value = mini.value = t.dataset.valor; tratarEntrada(t.dataset.valor, 'hero'); }
-        else if (t.dataset.cen) { state.cenarioId = t.dataset.cen; state.cotasResgate = null; renderTudo(); }
+        else if (t.dataset.cen) { const antes = state.cenarioId; state.cenarioId = t.dataset.cen; state.cotasResgate = null; renderTudo(); if (antes !== state.cenarioId) anunciarCenario(antes); }
         else if (t.dataset.kyccaso) { state.kycCaso = t.dataset.kyccaso; largarExplicacao(); renderKyc(); atualizaGuia(); const b = document.querySelector('[data-kyccaso="' + state.kycCaso + '"]'); if (b) b.focus(); }
         else if (t.dataset.recibo) {
           const v = E.formatCentavos(parseInt(t.dataset.recibo, 10)); hero.value = mini.value = v; tratarEntrada(v, 'hero');
@@ -811,7 +821,7 @@
   const RE_TERMO = new RegExp('(?<![\\p{L}\\p{N}])(' + GLOSSARIO.map((g) => g[0]).join('|') + ')(?![\\p{L}\\p{N}])', 'iu');
   const termoDe = (txt) => GLOSSARIO.find((g) => new RegExp('^(' + g[0] + ')$', 'iu').test(txt));
   const AREAS_TERMOS = ['#manchete', '#destino', '#passos', '#bases', '#cenarios', '#recibo-card', '#quiz', '#resgate', '#kyc-corpo', '.hero-texto'];
-  const PULA = 'BUTTON, SVG, svg, INPUT, LABEL, SELECT, TEXTAREA, SUMMARY, A, TABLE, .termo, .lg-btn, .aba, .dock';
+  const PULA = 'BUTTON, SVG, svg, INPUT, LABEL, SELECT, TEXTAREA, SUMMARY, A, TABLE, .termo, .lg-btn, .aba, .dock, .selo-cen, .selo-mini';
   let marcando = false;
   function marcarTermos() {
     if (marcando) return; marcando = true;
@@ -905,6 +915,24 @@
   function largarExplicacao() {
     if (emFoco) { emFoco.classList.remove('ativo', 'em-foco'); emFoco = null; }
     guia.termo = null;
+  }
+  // Ao trocar de cenário: as partes que mudaram piscam na cor do novo cenário e a Lina conta o que mudou.
+  function anunciarCenario(antes) {
+    const sim = atual(), cen = sim.cenario, ant = E.simular(sim.entrada.aporteCentavos, cenario(antes));
+    for (const s of ['#manchete', '#recibo-card', '#dock-res', '#passos']) {
+      const e = $(s); if (!e) continue; e.classList.remove('troca-cen'); void e.offsetWidth; e.classList.add('troca-cen');
+    }
+    let txt;
+    if (sim.resultado.bloqueio) txt = 'Neste cenário o valor não fecha nem 1 cota, então nada é cobrado.';
+    else {
+      const d = sim.resultado.cotas - ant.resultado.cotas;
+      txt = (cen.id === 'A' ? 'Voltamos ao cenário de referência. ' : explicaCenario(cen, true).replace(/^<strong>[^<]*<\/strong>\s*/, '').replace(/<[^>]+>/g, '').replace(/^./, (x) => x.toUpperCase()) + ' ') +
+        (ant.resultado.bloqueio ? 'Agora dá ' + cotasTxt(sim.resultado.cotas) + '.' :
+          d === 0 ? 'O número de cotas não mudou: ' + cotasTxt(sim.resultado.cotas) + '.' :
+          'Antes, no ' + antes + ', eram ' + cotasTxt(ant.resultado.cotas) + '; agora são ' + cotasTxt(sim.resultado.cotas) + ' (' + (d > 0 ? '+' : '−') + Math.abs(d) + ').');
+    }
+    guia.termo = { nome: 'Cenário ' + cen.id, txt: txt, etapa: etapaVisivel(), solto: true, pose: 'comparando', n: (guia.termo ? guia.termo.n : 0) + 1 };
+    atualizaGuia();
   }
   function soltarTermo(deVez) {
     if (emFoco) emFoco.classList.remove('ativo', 'em-foco');

@@ -67,7 +67,7 @@ Este arquivo é o roteiro e o registro. **Os campos abaixo estão em branco de p
 |---|---|
 | "Spread" | Agora aparece como **"margem da corretora (spread)"**, com a explicação "a corretora vende o dólar um pouco mais caro que o preço do dia; essa diferença é o lucro dela". |
 | Preço da cota | O recibo e o caminho explicam que **cota é um pedacinho do investimento** e que, neste exemplo, cada uma custa US$ 10,00; a linha "Suas cotas" mostra a conta (US$ 1.970,00 ÷ US$ 10,00 = 197). |
-| Mudança de cenário | Ao escolher B ou C, o resultado e o recibo dizem **o que mudou** ("o dólar subiu de R$ 5,00 para R$ 5,50; os custos são os mesmos do A"). |
+| Mudança de cenário | Cada cenário ganhou **cor e etiqueta próprias**. Ao trocar, o resultado e o recibo piscam e dizem **o que mudou** ("o dólar subiu de R$ 5,00 para R$ 5,50; os custos são os mesmos do A") e quantas cotas a mais ou a menos que no A, e a Lina conta a diferença ("Antes, no A, eram 197 cotas; agora são 179"). |
 | Muitos dígitos | Preço do dólar agora aparece **como dinheiro, com 2 casas** (R$ 5,00, R$ 5,10). As 4 casas ficaram só na seção técnica "Como calculamos". "Dólar de tela" virou **"dólar do dia"**. |
 | Palavras difíceis em geral | **A Lina explica:** palavras difíceis ficam sublinhadas, e as linhas do recibo, as etapas, a tabela de cenários e o checklist também respondem. Ao passar o ponteiro, tocar ou usar Tab, o item fica em destaque e a Lina explica no balão dela. |
 

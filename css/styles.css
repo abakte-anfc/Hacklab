@@ -240,7 +240,7 @@ p { margin: 0 0 .75rem; }
 .pill-custo { display: inline-block; background: var(--laranja-claro); color: #5a2306; border-radius: 999px; padding: .25rem .85rem; font-size: .92rem; margin: 0 0 .6rem; border: 2px solid #F6C9A8; }
 .ainda { margin: .2rem 0 .5rem; }
 .ainda-trilho { height: .6rem; background: var(--borda); border-radius: 999px; overflow: hidden; }
-.ainda-barra { height: 100%; background: var(--denim); border-radius: 999px; transition: width .35s ease; }
+.ainda-barra { height: 100%; background: var(--cen, var(--denim)); border-radius: 999px; transition: width .35s ease; }
 .ainda .peq { margin: .25rem 0 0; }
 .conta summary { cursor: pointer; color: var(--petroleo); font-weight: 700; font-size: .92rem; }
 .conta .mono { background: var(--creme-2); padding: .6rem .75rem; border-radius: 10px; margin: .4rem 0 0; overflow-wrap: anywhere; }
@@ -373,6 +373,24 @@ p { margin: 0 0 .75rem; }
 .doc-ausente::before { display: none; }
 .doc-rev { border-color: var(--marrom); }
 .doc mark { background: #FBE3B5; color: inherit; padding: 0 .2rem; border-radius: 4px; }
+/* ---------- cada cenário tem a sua cor: A petróleo, B terracota (dólar mais caro), C verde (custos menores) ---------- */
+:root, body[data-cen="A"] { --cen: #2E6B80; --cen-claro: #DCEAF0; --cen-sombra: #9FC1CC; }
+body[data-cen="B"] { --cen: #B4471F; --cen-claro: #FCE3D4; --cen-sombra: #EFB896; }
+body[data-cen="C"] { --cen: #2E7D4F; --cen-claro: #DDF0E3; --cen-sombra: #A9D3B8; }
+[data-cen="A"] { --cor-cen: #2E6B80; } [data-cen="B"] { --cor-cen: #B4471F; } [data-cen="C"] { --cor-cen: #2E7D4F; }
+.manchete:not(.manchete-aviso) { background: var(--cen-claro); border-color: var(--cen); box-shadow: 0 4px 0 var(--cen-sombra); transition: background-color .3s, border-color .3s, box-shadow .3s; }
+.selo-cen { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 .5rem !important; padding: .2rem .7rem .2rem .25rem; border-radius: 99px; background: #fff; border: 2px solid var(--cor-cen); color: var(--cor-cen) !important; font-weight: 750; font-size: .9rem; }
+.selo-cen span { background: var(--cor-cen); color: #fff; border-radius: 99px; padding: .1rem .6rem; font-weight: 800; letter-spacing: .02em; }
+.selo-mini { display: inline-block; vertical-align: middle; margin-left: .4rem; padding: .05rem .55rem; border-radius: 99px; background: var(--cor-cen); color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .02em; }
+.dock-aba[data-cen], .aba[data-cen] .aba-id { --c: var(--cor-cen); }
+.dock-aba[data-cen] { border-color: var(--cor-cen); color: var(--cor-cen); }
+.dock-aba[data-cen][aria-pressed="true"] { background: var(--cor-cen); border-color: var(--cor-cen); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.aba[data-cen] .aba-id { background: var(--cor-cen); }
+.aba[data-cen][aria-pressed="true"] { border-color: var(--cor-cen); background: #fff; box-shadow: 0 4px 0 var(--cor-cen), inset 0 0 0 2px var(--cor-cen); }
+.troca-cen { animation: troca-cen .9s ease-out; }
+@keyframes troca-cen { 0% { box-shadow: 0 0 0 0 var(--cen); } 25% { box-shadow: 0 0 0 8px var(--cen-claro), 0 0 0 10px var(--cen); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.manchete .manchete-cenario { border-color: var(--cen); }
+
 /* ---------- palavras que a Lina explica (glossário ao passar o ponteiro) ---------- */
 .termo { text-decoration: underline dotted var(--laranja) 2px; text-underline-offset: 3px; cursor: help; border-radius: 6px; transition: background-color .15s, color .15s, box-shadow .15s; }
 .termo:hover { background: #FCE6D6; }
@@ -468,7 +486,7 @@ body.com-guia .manchete { margin-top: 1.4rem; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .fatia, .ainda-barra, .cb-barra, .dock, .balao-nota { transition: none; }
-  .guia-lina.pulo img, .guia-lina.virada.pulo img, .guia-fala.pisca { animation: none; }
+  .guia-lina.pulo img, .guia-lina.virada.pulo img, .guia-fala.pisca, .troca-cen { animation: none; }
 }
 @media print {
   .termo { text-decoration: none; background: none; }
