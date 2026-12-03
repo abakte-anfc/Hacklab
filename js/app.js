@@ -479,6 +479,9 @@
   }
 
   // Dublagem da Lina: um áudio por vez, só quando a pessoa liga o som. Sem o arquivo, não toca nada (silencioso).
+  // Ícones desenhados (não usamos emoji de alto-falante: em algumas fontes ele renderiza torto).
+  const ICONE_SOM_OFF = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line></svg>';
+  const ICONE_SOM_ON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>';
   let vozAtual = null, vozTimer = null;
   function pararVoz() {
     clearTimeout(vozTimer); vozTimer = null;
@@ -504,7 +507,7 @@
     const b = $('#guia-som');
     if (b) {
       b.setAttribute('aria-pressed', String(state.vozLigada));
-      b.textContent = state.vozLigada ? '🔊' : '🔈';
+      b.innerHTML = state.vozLigada ? ICONE_SOM_ON : ICONE_SOM_OFF;
       b.setAttribute('aria-label', state.vozLigada ? 'Desligar a voz da Lina' : 'Ouvir a Lina em voz alta');
     }
     if (!state.vozLigada) pararVoz();
