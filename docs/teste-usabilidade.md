@@ -71,10 +71,20 @@ Este arquivo é o roteiro e o registro. **Os campos abaixo estão em branco de p
 | Muitos dígitos | Preço do dólar agora aparece **como dinheiro, com 2 casas** (R$ 5,00, R$ 5,10). As 4 casas ficaram só na seção técnica "Como calculamos". "Dólar de tela" virou **"dólar do dia"**. |
 | Palavras difíceis em geral | **A Lina explica:** palavras difíceis ficam sublinhadas, e as linhas do recibo, as etapas, a tabela de cenários e o checklist também respondem. Ao passar o ponteiro, tocar ou usar Tab, o item fica em destaque e a Lina explica no balão dela. |
 
-## Rodada 2 · `<data>` · com as mudanças acima
+## Rodada 2 · 02/12/2026 · com as mudanças acima
 
 > Repetir o roteiro com **outra pessoa** que nunca investiu e registrar aqui, para mostrar se as mudanças resolveram.
 
+**Resultado geral:** compreensão ainda **parcial**. As 3 pessoas nunca tinham investido. Todas acertaram a pergunta 1 (quanto pagou de custo); só a pessoa 2 também acertou a pergunta 2 (por que essa quantidade de cotas). A maioria reclamou do mesmo problema: muito texto para ler, de forma espontânea, sem que a equipe tivesse perguntado especificamente sobre isso.
+
 | Pessoa | Perfil | Entendeu o recibo sem ajuda? | Pergunta 1 (custo) | Pergunta 2 (por que essa quantidade) | Ainda confundiu |
 |---|---|---|---|---|---|
-| 3 | | | | | |
+| 3 | ~15 anos, nunca investiu | Parcialmente | Acertou | Não acertou | "Tem muito texto" |
+| 4 | ~40 anos, nunca investiu | Sim | Acertou | Acertou | "O que significa isso?" |
+| 5 | ~60 anos, nunca investiu | Parcialmente | Acertou | Não acertou | "Não entendi isso" / "isso era o quê mesmo?" |
+
+**O que mudamos por causa do teste:**
+
+| Problema | Mudança |
+|---|---|
+| "Tem muito texto" / "o que significa isso?" / "não entendi isso" / "isso era o quê mesmo?" | O texto sozinho não bastava, mesmo já simplificado. Demos à Lina **uma voz própria** (dublagem gravada, uma frase por explicação): quem não quer ler o balão pode ligar o som e só passar o mouse ou tocar — ela lê a explicação em voz alta, uma por vez. |
