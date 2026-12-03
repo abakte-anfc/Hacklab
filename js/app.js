@@ -35,7 +35,7 @@
   const state = {
     centavos: 1020000, cenarioId: 'A', limiteBp: 500, cotasResgate: null,
     kycCaso: 'ausente', quiz: { chave: '', r: [null, null] },
-    parte: { k: null, fixa: false },
+    parte: { k: null, fixa: false }, vozLigada: false,
   };
   let ultima = null; // última simulação exibida (para a nota e a legenda)
   let geo = [];      // geometria das fatias da nota
@@ -470,11 +470,45 @@
     if (!podeFalar) return;
     const b = $('#btn-ouvir');
     if (b.getAttribute('aria-pressed') === 'true') { pararLeitura(); return; }
+    pararVoz();
     const u = new window.SpeechSynthesisUtterance('Recibo de simulação, com dados fictícios. ' + reciboFalas.join(' '));
     u.lang = 'pt-BR'; u.rate = 0.95;
     u.onend = u.onerror = () => { b.textContent = 'Ouvir o recibo'; b.setAttribute('aria-pressed', 'false'); };
     window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
     b.textContent = 'Parar a leitura'; b.setAttribute('aria-pressed', 'true');
+  }
+
+  // Dublagem da Lina: um áudio por vez, só quando a pessoa liga o som. Sem o arquivo, não toca nada (silencioso).
+  let vozAtual = null, vozTimer = null;
+  function pararVoz() {
+    clearTimeout(vozTimer); vozTimer = null;
+    if (vozAtual) { vozAtual.pause(); vozAtual = null; }
+  }
+  function tocarVoz(chave) {
+    if (!state.vozLigada || !chave) return;
+    if (vozAtual) { vozAtual.pause(); vozAtual = null; }
+    const au = new Audio('assets/voz/' + chave + '.mp3');
+    au.addEventListener('ended', () => { if (vozAtual === au) vozAtual = null; });
+    au.addEventListener('error', () => { if (vozAtual === au) vozAtual = null; });   // arquivo ausente: toca nada
+    vozAtual = au;
+    au.play().catch(() => { if (vozAtual === au) vozAtual = null; });
+  }
+  function agendarVoz(chave) {
+    clearTimeout(vozTimer); vozTimer = null;
+    if (!state.vozLigada) return;
+    if (!chave) { pararVoz(); return; }
+    vozTimer = setTimeout(() => tocarVoz(chave), 600);   // meio segundo de espera antes de falar
+  }
+  function alternarVoz() {
+    state.vozLigada = !state.vozLigada;
+    const b = $('#guia-som');
+    if (b) {
+      b.setAttribute('aria-pressed', String(state.vozLigada));
+      b.textContent = state.vozLigada ? '🔊' : '🔈';
+      b.setAttribute('aria-label', state.vozLigada ? 'Desligar a voz da Lina' : 'Ouvir a Lina em voz alta');
+    }
+    if (!state.vozLigada) pararVoz();
+    else { guia.ultimaChave = undefined; atualizaGuia(); }   // ao ligar, fala a etapa que já está na tela
   }
 
   // Miniquiz "Entendeu?": as duas perguntas do teste com pessoa leiga (quanto custou e por que essa quantidade de cotas).
@@ -705,6 +739,7 @@
         else if (t.id === 'btn-csv') baixarCsv();
         else if (t.id === 'btn-imprimir') window.print();
         else if (t.id === 'btn-link') copiarLink();
+        else if (t.id === 'guia-som') alternarVoz();
       }
       const a = e.target.closest('.dock-menu a');
       if (a) { const det = a.closest('details'); if (det) det.open = false; }
@@ -719,6 +754,7 @@
     });
     ligarNota();
     if (podeFalar) { $('#btn-ouvir').hidden = false; window.addEventListener('pagehide', pararLeitura); }
+    window.addEventListener('pagehide', pararVoz);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver((en) => { const e = en[0]; mostrarDock(!e.isIntersecting && e.boundingClientRect.bottom < 0); }, { threshold: 0 }).observe($('#form'));
     }
@@ -729,43 +765,45 @@
   const ETAPAS = [['#destino', 'destino'], ['#caminho', 'caminho'], ['#cenarios', 'cenarios'], ['#recibo', 'recibo'], ['#resgate', 'resgate'], ['#kyc', 'kyc'], ['#como', 'como'], ['.rodape', 'fim']];
   const guia = { etapa: null, fala: '', pose: '', dispensada: false, mexeu: false, termo: null, virada: false };
   const APONTA = ['explicando'];   // só a pose que aponta precisa olhar para o conteúdo
+  // Chave do arquivo de áudio para cada fatia da nota (assets/voz/f-*.mp3); null = sem dublagem.
+  const PARTE_AUDIO = { cotas: 'f-cotas', saldoResidual: 'f-troco', iof: 'f-iof', spread: 'f-spread', taxa: 'f-taxa', arredondamento: 'f-centavos', naoEnviado: 'f-continua' };
   function falaDaGuia(etapa) {
     const sim = ultima || atual(), r = sim.resultado, c = sim.custosBRL;
     switch (etapa) {
-      case 'inicio': return ['ola', 'Oi, eu sou a Lina! Digite um valor e eu te mostro o caminho de cada centavo.'];
+      case 'inicio': return ['ola', 'Oi, eu sou a Lina! Digite um valor e eu te mostro o caminho de cada centavo.', 's01-inicio'];
       case 'resultado':
-        if (!r.viavel) return ['pensando', 'Hmm, com esse valor a operação não é feita, e nada é cobrado. O mínimo aqui é <strong>' + brl(minimo()) + '</strong>.'];
-        if (acimaDoLimite(sim)) return ['alerta', 'Deu ' + cotasTxt(r.cotas) + ', mas o custo (' + pct(c.totalBp) + ') passou do limite que você marcou.'];
-        return ['comemorando', 'Deu <strong>' + cotasTxt(r.cotas) + '</strong>! Desça comigo: eu mostro para onde foi cada real.'];
+        if (!r.viavel) return ['pensando', 'Hmm, com esse valor a operação não é feita, e nada é cobrado. O mínimo aqui é <strong>' + brl(minimo()) + '</strong>.', 's03-resultado-bloqueado'];
+        if (acimaDoLimite(sim)) return ['alerta', 'Deu ' + cotasTxt(r.cotas) + ', mas o custo (' + pct(c.totalBp) + ') passou do limite que você marcou.', 's04-resultado-alerta'];
+        return ['comemorando', 'Deu <strong>' + cotasTxt(r.cotas) + '</strong>! Desça comigo: eu mostro para onde foi cada real.', 's02-resultado'];
       case 'destino': {
-        if (!r.viavel) return ['pensando', 'A nota continua inteira com você: nada foi cobrado. Tente <strong>' + brl(minimo()) + '</strong> ou mais.'];
+        if (!r.viavel) return ['pensando', 'A nota continua inteira com você: nada foi cobrado. Tente <strong>' + brl(minimo()) + '</strong> ou mais.', 's06-nota-bloqueada'];
         const k = state.parte.k, g = k && geo.find((x) => x.k === k);
-        if (g) return ['explicando', 'Essa fatia é <strong>' + parteDe(k).nome.replace(/^([A-ZÀ-Ú])(?=[a-zà-ú])/, (x) => x.toLowerCase()) + '</strong>: ' + brl(g.v) + ' do seu aporte.'];
-        if (acimaDoLimite(sim)) return ['alerta', 'Opa! O custo deu ' + pct(c.totalBp) + ', acima do limite que você marcou.'];
-        return ['explicando', 'Essa nota é o seu aporte. O azul virou cota; as tiras da ponta ficaram pelo caminho.'];
+        if (g) return ['explicando', 'Essa fatia é <strong>' + parteDe(k).nome.replace(/^([A-ZÀ-Ú])(?=[a-zà-ú])/, (x) => x.toLowerCase()) + '</strong>: ' + brl(g.v) + ' do seu aporte.', PARTE_AUDIO[k] || null];
+        if (acimaDoLimite(sim)) return ['alerta', 'Opa! O custo deu ' + pct(c.totalBp) + ', acima do limite que você marcou.', null];
+        return ['explicando', 'Essa nota é o seu aporte. O azul virou cota; as tiras da ponta ficaram pelo caminho.', 's05-nota'];
       }
       case 'caminho': {
-        if (!r.viavel) return ['pensando', 'Aqui a conta para antes de começar: o valor não cobre a taxa fixa mais 1 cota.'];
+        if (!r.viavel) return ['pensando', 'Aqui a conta para antes de começar: o valor não cobre a taxa fixa mais 1 cota.', 's08-caminho-bloqueado'];
         const m = [['o IOF simulado', c.iof], ['a margem da corretora (spread)', c.spread], ['a taxa fixa', c.taxa]].sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0))[0];
-        return ['explicando', 'São 5 etapas, sempre na mesma ordem. Aqui, quem mais pesa é <strong>' + m[0] + '</strong>: ' + brl(m[1]) + '.'];
+        return ['explicando', 'São 5 etapas, sempre na mesma ordem. Aqui, quem mais pesa é <strong>' + m[0] + '</strong>: ' + brl(m[1]) + '.', 's07-caminho'];
       }
       case 'cenarios': {
         const v = todos().filter((s) => s.resultado.viavel).sort((x, y) => y.resultado.cotas - x.resultado.cotas);
-        if (!v.length) return ['pensando', 'Com esse valor, nenhum cenário fecha 1 cota.'];
+        if (!v.length) return ['pensando', 'Com esse valor, nenhum cenário fecha 1 cota.', 's09-cenarios'];
         const dif = v[0].resultado.cotas - v[v.length - 1].resultado.cotas;
-        return ['comparando', dif > 0 ? 'Mesmo aporte, resultados diferentes: o cenário <strong>' + v[0].cenario.id + '</strong> rende ' + cotasTxt(dif) + ' a mais que o pior.' : 'Com esse valor, os cenários empatam em ' + cotasTxt(v[0].resultado.cotas) + '.'];
+        return ['comparando', dif > 0 ? 'Mesmo aporte, resultados diferentes: o cenário <strong>' + v[0].cenario.id + '</strong> rende ' + cotasTxt(dif) + ' a mais que o pior.' : 'Com esse valor, os cenários empatam em ' + cotasTxt(v[0].resultado.cotas) + '.', 's09-cenarios'];
       }
-      case 'recibo': if (!r.viavel) return ['prancheta', 'O recibo mostra que nada foi cobrado e qual é o valor mínimo.'];
-        return ['prancheta', 'Tudo numa tela só. O código <strong>' + E.codigoRecibo(sim) + '</strong> é sempre o mesmo para a mesma entrada.'];
-      case 'resgate': return ['cofrinho', 'Voltar para reais também tem custo. Mexa no controle e veja quanto retorna.'];
+      case 'recibo': if (!r.viavel) return ['prancheta', 'O recibo mostra que nada foi cobrado e qual é o valor mínimo.', 's11-recibo-bloqueado'];
+        return ['prancheta', 'Tudo numa tela só. O código <strong>' + E.codigoRecibo(sim) + '</strong> é sempre o mesmo para a mesma entrada.', 's10-recibo'];
+      case 'resgate': return ['cofrinho', 'Voltar para reais também tem custo. Mexa no controle e veja quanto retorna.', 's12-resgate'];
       case 'kyc': {
         const st = kycCaso().st.comprovante;
-        return st === 'pendente' ? ['bracos-cruzados', 'Falta o comprovante de endereço. Isso trava o cadastro, mas <strong>não muda o custo</strong>.']
-          : st === 'revisao' ? ['pensando', 'O endereço do comprovante não bate com o da ficha. Precisa de revisão, mas <strong>não é custo</strong>.']
-          : ['comemorando', 'Cadastro em dia! E repare: as cotas continuam as mesmas.'];
+        return st === 'pendente' ? ['bracos-cruzados', 'Falta o comprovante de endereço. Isso trava o cadastro, mas <strong>não muda o custo</strong>.', 's13-kyc-pendente']
+          : st === 'revisao' ? ['pensando', 'O endereço do comprovante não bate com o da ficha. Precisa de revisão, mas <strong>não é custo</strong>.', 's14-kyc-revisao']
+          : ['comemorando', 'Cadastro em dia! E repare: as cotas continuam as mesmas.', 's15-kyc-ok'];
       }
-      case 'como': return ['pensando', 'Desconfiou de algum número? Aqui estão as regras e a conta, linha por linha.'];
-      default: return ['ola', 'Chegamos ao fim! Mude o valor na barra lá em cima e veja tudo se refazer.'];
+      case 'como': return ['pensando', 'Desconfiou de algum número? Aqui estão as regras e a conta, linha por linha.', 's16-como'];
+      default: return ['ola', 'Chegamos ao fim! Mude o valor na barra lá em cima e veja tudo se refazer.', 's17-fim'];
     }
   }
   function etapaVisivel() {
@@ -780,7 +818,7 @@
     const et = etapaVisivel();
     g.hidden = false;
     if (guia.termo && guia.termo.etapa !== et) { guia.termo = null; if (emFoco) { emFoco.classList.remove('ativo', 'em-foco'); emFoco = null; } }   // mudou de seção: volta a guiar
-    const [pose, fala] = guia.termo ? [guia.termo.pose, '<strong>' + guia.termo.nome + ':</strong> ' + guia.termo.txt] : falaDaGuia(et);
+    const [pose, fala, chave] = guia.termo ? [guia.termo.pose, '<strong>' + guia.termo.nome + ':</strong> ' + guia.termo.txt, guia.termo.chave] : falaDaGuia(et);
     const nova = guia.termo && guia.termo.n !== guia.ultimaN;
     if (pose !== guia.pose || nova) {
       guia.ultimaN = guia.termo ? guia.termo.n : null;
@@ -796,6 +834,7 @@
       const bal = $('#guia-fala'); bal.innerHTML = fala; guia.fala = fala;
       if (guia.termo) { bal.classList.remove('pisca'); void bal.offsetWidth; bal.classList.add('pisca'); }   // balão "acorda" quando explica algo
     }
+    if (chave !== guia.ultimaChave) { guia.ultimaChave = chave; agendarVoz(chave); }   // só toca quando a FALA muda de assunto, não a cada dígito
     $('#guia-fala').classList.toggle('sobre-algo', !!(guia.termo && !guia.termo.solto));
     guia.etapa = et;
   }
@@ -818,6 +857,13 @@
     ['resgate', 'Resgate', 'Vender as cotas e trazer o dinheiro de volta para reais.'],
     ['KYC', 'KYC', 'Sigla em inglês para “conheça seu cliente”: os documentos que a corretora pede para saber quem você é.'],
   ];
+  // Nome do termo (coluna 2 do GLOSSARIO) → arquivo de áudio (assets/voz/p-*.mp3).
+  const AUDIO_GLOSSARIO = {
+    'Custo efetivo por dólar': 'p-custo-efetivo', 'Margem da corretora (spread)': 'p-spread', 'Spread': 'p-spread',
+    'Taxa da estrutura': 'p-taxa', 'Taxa fixa': 'p-taxa', 'Dólar do dia': 'p-dolar-do-dia', 'Cotação': 'p-dolar-do-dia',
+    'IOF': 'p-iof', 'Cota': 'p-cota', 'Troco': 'p-troco', 'Câmbio': 'p-cambio', 'Cenário': 'p-cenario',
+    'Aporte': 'p-aporte', 'Resgate': 'p-resgate', 'KYC': 'p-kyc',
+  };
   const RE_TERMO = new RegExp('(?<![\\p{L}\\p{N}])(' + GLOSSARIO.map((g) => g[0]).join('|') + ')(?![\\p{L}\\p{N}])', 'iu');
   const termoDe = (txt) => GLOSSARIO.find((g) => new RegExp('^(' + g[0] + ')$', 'iu').test(txt));
   const AREAS_TERMOS = ['#manchete', '#destino', '#passos', '#bases', '#cenarios', '#recibo-card', '#quiz', '#resgate', '#kyc-corpo', '.hero-texto'];
@@ -914,6 +960,16 @@
     if (el.matches('.tab-resgate tbody tr')) { const c = [...el.children].map((x) => limpa(x.textContent)); return [c[0], c.slice(1).join(' · ')]; }
     return null;
   }
+  // Mesma linha → arquivo de áudio, para quem já tem dublagem (recibo, etapas e checklist). As demais tabelas ficam sem áudio.
+  const RL_AUDIO = { 'Você enviou': 'r-enviou', 'IOF simulado': 'r-iof', 'Virou dólar': 'r-virou-dolar', 'Taxa da estrutura': 'r-taxa', 'Preço de cada cota': 'r-preco-cota', 'Suas cotas': 'r-cotas', 'Troco': 'r-troco', 'Custo total': 'r-custo-total' };
+  const PASSO_AUDIO = ['e1-envio', 'e2-iof', 'e3-cambio', 'e4-taxa', 'e5-cotas'];
+  const CK_AUDIO = { recebido: 'd-recebido', pendente: 'd-pendente', revisao: 'd-revisao' };
+  function chaveDaLinha(el) {
+    if (el.matches('.rl')) { const rot = limpa(el.querySelector('.rl-rot') && el.querySelector('.rl-rot').textContent); return RL_AUDIO[rot] || null; }
+    if (el.matches('.passo')) { if (el.classList.contains('passo-bloq')) return null; return PASSO_AUDIO[[...el.parentNode.children].indexOf(el)] || null; }
+    if (el.matches('.ck')) return CK_AUDIO[el.dataset.st] || null;
+    return null;
+  }
   // Pose conforme o assunto: dinheiro guardado → cofrinho; comparação → comparando; documentos → prancheta; custos → explicando.
   const POSE_ASSUNTO = [
     [/cota|troco|resgate|aporte|você enviou/i, 'cofrinho'],
@@ -930,13 +986,13 @@
   let emFoco = null;
   function explicarTermo(el) {
     if (el === emFoco) return;
-    let nome, txt;
-    if (el.classList.contains('termo')) { const g = GLOSSARIO.find((x) => x[1] === el.dataset.termo); if (!g) return; nome = g[1]; txt = g[2]; }
-    else { const t = textoDaLinha(el); if (!t || !t[1]) return soltarTermo(); nome = t[0]; txt = t[1]; }
+    let nome, txt, chave;
+    if (el.classList.contains('termo')) { const g = GLOSSARIO.find((x) => x[1] === el.dataset.termo); if (!g) return; nome = g[1]; txt = g[2]; chave = AUDIO_GLOSSARIO[nome] || null; }
+    else { const t = textoDaLinha(el); if (!t || !t[1]) return soltarTermo(); nome = t[0]; txt = t[1]; chave = chaveDaLinha(el); }
     if (guia.dispensada || !$('#guia') || $('#guia').hidden) { if (el.classList.contains('termo')) el.title = txt; return; }
     if (emFoco) emFoco.classList.remove('ativo', 'em-foco');
     emFoco = el; el.classList.add(el.classList.contains('termo') ? 'ativo' : 'em-foco');
-    guia.termo = { nome, txt, etapa: etapaVisivel(), solto: false, pose: poseDoAssunto(nome, el), n: (guia.termo ? guia.termo.n : 0) + 1 };
+    guia.termo = { nome, txt, chave, etapa: etapaVisivel(), solto: false, pose: poseDoAssunto(nome, el), n: (guia.termo ? guia.termo.n : 0) + 1 };
     atualizaGuia();
   }
   // Ao tirar o ponteiro, a Lina NÃO volta à fala anterior: a última explicação fica no balão (sem destaque)
@@ -962,7 +1018,8 @@
           d === 0 ? 'O número de cotas não mudou: ' + cotasTxt(sim.resultado.cotas) + '.' :
           'Antes, no ' + antes + ', eram ' + cotasTxt(ant.resultado.cotas) + '; agora são ' + cotasTxt(sim.resultado.cotas) + ' (' + (d > 0 ? '+' : '−') + Math.abs(d) + ').');
     }
-    guia.termo = { nome: 'Cenário ' + cen.id, txt: txt, etapa: etapaVisivel(), solto: true, pose: 'comparando', n: (guia.termo ? guia.termo.n : 0) + 1 };
+    const chaveCen = { A: 't01-cenario-a', B: 't02-cenario-b', C: 't03-cenario-c' }[cen.id] || null;
+    guia.termo = { nome: 'Cenário ' + cen.id, txt: txt, chave: chaveCen, etapa: etapaVisivel(), solto: true, pose: 'comparando', n: (guia.termo ? guia.termo.n : 0) + 1 };
     atualizaGuia();
   }
   function soltarTermo(deVez) {

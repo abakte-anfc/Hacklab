@@ -33,6 +33,7 @@ Simulador didático e **fictício**: a pessoa digita um único valor em reais e 
 - **Cenários com cor e aviso:** cada cenário tem a sua cor (A petróleo, B terracota, C verde), aplicada às abas, à barra do topo, ao resultado e ao recibo, com uma etiqueta "Cenário B · Dólar a R$ 5,50". Ao trocar, o resultado e o recibo piscam, a página diz quantas cotas a mais ou a menos que no A, e a Lina conta o que mudou ("Antes, no A, eram 197 cotas; agora são 179").
 - **Lina espelhada:** ela vira para o lado do conteúdo quando aponta e alterna o lado nas outras poses, o que dá mais variedade.
 - **Lina guia:** a mascote acompanha a pessoa pela página e troca de pose e de fala a cada seção, usando os números da simulação atual. Em telas largas ocupa uma coluna reservada à direita; em telas estreitas, uma bancada fixa no rodapé. Ela nunca cobre conteúdo, e o × a dispensa.
+- **Lina dublada:** o botão 🔈 ao lado da Lina liga a voz dela (dublagem gerada com ElevenLabs, voz Amyra K, ver `docs/dublagem-lina.md`). Com o som ligado, cada fala — a de cada seção, a de cada palavra ou linha explicada e a de troca de cenário — é falada em voz alta, uma por vez (a nova interrompe a anterior), com meio segundo de espera antes de tocar. O áudio só é carregado quando o som está ligado, e um item sem arquivo de voz simplesmente não toca nada. Criado depois da 2ª rodada de teste, em que as pessoas disseram preferir ouvir a ler.
 - **Barra compacta:** ao rolar além do formulário, o campo de valor, os cenários A/B/C e o resultado ficam sempre à vista.
 
 ### Sobre a "única entrada"
@@ -105,6 +106,7 @@ docs/                 parâmetros, memória de cálculo, documentos KYC, referê
 ## Componentes de terceiros e licenças
 
 - **Imagens da Lina** (`assets/lina/`): mascote da Glina, do kit oficial distribuído aos participantes do Hacklab Glina 2026. Usadas conforme o LEIA-ME do kit (proporções e cores mantidas; só recorte e conversão para WebP). Os direitos são da Glina.
+- **Dublagem da Lina** (`assets/voz/`): 55 falas geradas com o **ElevenLabs** (voz da biblioteca "Amyra K", modelo Multilingual v2), a partir do roteiro em `docs/dublagem-lina.md`. A equipe escolheu a voz ouvindo trechos de teste antes de gerar as 55 falas completas.
 - **Fontes:** "Inter 18pt" (títulos e destaques) e "Inter 18pt Regular" (texto). Se a pessoa já tem a Inter 18pt instalada, o navegador usa a dela; senão, usa os arquivos em `assets/fonts/` (Inter 4.0, só caracteres latinos, em WOFF). Licença **SIL Open Font License 1.1**, texto em `assets/fonts/OFL.txt`. A OFL permite usar e distribuir a fonte junto com o projeto; ela só exige que a própria fonte, se modificada, continue sob a OFL.
 - **Código:** nenhuma biblioteca ou CDN de terceiros. Playwright e openpyxl são usados só em desenvolvimento e não fazem parte da entrega.
 - **Fontes consultadas** e datas: [`docs/referencias.md`](docs/referencias.md).
@@ -113,7 +115,7 @@ docs/                 parâmetros, memória de cálculo, documentos KYC, referê
 
 > **Ajuste esta declaração para refletir o que o time realmente fez.**
 
-Usamos o **Claude (Anthropic)** como assistente para: ler o edital, o enunciado e o guia do desafio, propor a arquitetura (motor separado da interface), escrever a primeira versão do código, dos testes, da planilha e da documentação, e revisar os cálculos. O time revisou, executou os testes, `<descreva aqui o que a equipe revisou, alterou e decidiu>`. Os números foram conferidos contra os exemplos oficiais do enunciado, contra uma planilha com fórmulas e contra uma conta independente em Python. Nenhum dado pessoal real foi usado.
+Usamos o **Claude (Anthropic)** como assistente para: ler o edital, o enunciado e o guia do desafio, propor a arquitetura (motor separado da interface), escrever a primeira versão do código, dos testes, da planilha e da documentação, e revisar os cálculos. Usamos também o **ElevenLabs** para gerar a dublagem da Lina (55 falas, voz "Amyra K", escolhida pelo time depois de ouvir trechos de teste com mais de uma voz) e a narração em áudio usada no vídeo de apresentação. O time revisou, executou os testes, `<descreva aqui o que a equipe revisou, alterou e decidiu>`. Os números foram conferidos contra os exemplos oficiais do enunciado, contra uma planilha com fórmulas e contra uma conta independente em Python. Nenhum dado pessoal real foi usado.
 
 ## Evento
 
