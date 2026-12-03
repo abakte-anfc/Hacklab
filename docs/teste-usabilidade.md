@@ -40,3 +40,41 @@ Este arquivo é o roteiro e o registro. **Os campos abaixo estão em branco de p
 - Se houve dúvida, ajuste o texto da Lina daquela linha em `js/app.js` (função `renderRecibo`) e **teste de novo** com outra pessoa.
 - Cite no vídeo e na página do projeto: quantas pessoas testaram, o que entenderam e o que mudou. Isso alimenta os critérios de **Validação** e **Apresentação**.
 - Não escreva "testado com X pessoas" se não testou.
+
+---
+
+## Rodada 1 · 02/12/2026 · 2 pessoas que nunca investiram
+
+> Registro do que a equipe relatou. Completar com o perfil de cada pessoa e as respostas das perguntas 1 e 2 com as palavras delas, se tiverem sido anotadas.
+
+**Resultado geral:** compreensão **parcial**. As duas pessoas acertaram algumas perguntas, mas não pareceram entender bem o recibo sozinhas.
+
+| Pessoa | Perfil | Entendeu o recibo sem ajuda? | Observações |
+|---|---|---|---|
+| 1 | `<idade, profissão>` | Em parte | `<o que respondeu nas perguntas 1 e 2>` |
+| 2 | `<idade, profissão>` | Em parte | `<o que respondeu nas perguntas 1 e 2>` |
+
+**O que confundiu (relatado pela equipe):**
+
+1. **"Spread"**: as pessoas não sabiam o que era.
+2. **Preço da cota**: não entenderam por que cada cota custa US$ 10,00.
+3. **Mudança de cenário**: não ficou claro o que mudava ao trocar de A para B ou C.
+4. **Excesso de dígitos**: valores como "R$ 5,0000" pareceram estranhos ("o dinheiro tinha muito dígito").
+
+**O que mudamos por causa do teste:**
+
+| Problema | Mudança |
+|---|---|
+| "Spread" | Agora aparece como **"margem da corretora (spread)"**, com a explicação "a corretora vende o dólar um pouco mais caro que o preço do dia; essa diferença é o lucro dela". |
+| Preço da cota | O recibo e o caminho explicam que **cota é um pedacinho do investimento** e que, neste exemplo, cada uma custa US$ 10,00; a linha "Suas cotas" mostra a conta (US$ 1.970,00 ÷ US$ 10,00 = 197). |
+| Mudança de cenário | Ao escolher B ou C, o resultado e o recibo dizem **o que mudou** ("o dólar subiu de R$ 5,00 para R$ 5,50; os custos são os mesmos do A"). |
+| Muitos dígitos | Preço do dólar agora aparece **como dinheiro, com 2 casas** (R$ 5,00, R$ 5,10). As 4 casas ficaram só na seção técnica "Como calculamos". "Dólar de tela" virou **"dólar do dia"**. |
+| Palavras difíceis em geral | **Glossário com a Lina:** palavras como spread, IOF, cota, câmbio, taxa da estrutura, troco e cenário ficam sublinhadas; ao passar o ponteiro, tocar ou usar Tab, a Lina explica no balão dela. |
+
+## Rodada 2 · `<data>` · com as mudanças acima
+
+> Repetir o roteiro com **outra pessoa** que nunca investiu e registrar aqui, para mostrar se as mudanças resolveram.
+
+| Pessoa | Perfil | Entendeu o recibo sem ajuda? | Pergunta 1 (custo) | Pergunta 2 (por que essa quantidade) | Ainda confundiu |
+|---|---|---|---|---|---|
+| 3 | | | | | |

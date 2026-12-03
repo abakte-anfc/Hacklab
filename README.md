@@ -29,6 +29,7 @@ Simulador didático e **fictício**: a pessoa digita um único valor em reais e 
 - **"Por que 3,43% e não 3%?":** explica que 1% e 2% têm bases diferentes e não se somam.
 - **Miniquiz "Entendeu?":** as duas perguntas do teste com leigo (quanto custou e por que essa quantidade de cotas), com dica de qual linha do recibo reler.
 - **Ouvir o recibo:** leitura em voz alta pela voz do próprio navegador (o botão só aparece quando o navegador oferece voz).
+- **A Lina explica palavras difíceis:** spread, IOF, cota, câmbio, taxa da estrutura, troco, cenário e outras ficam sublinhadas; ao passar o ponteiro, tocar ou usar Tab, a Lina explica no balão dela. Criado depois do teste com pessoas que nunca investiram (ver `docs/teste-usabilidade.md`).
 - **Lina guia:** a mascote acompanha a pessoa pela página e troca de pose e de fala a cada seção, usando os números da simulação atual. Em telas largas ocupa uma coluna reservada à direita; em telas estreitas, uma bancada fixa no rodapé. Ela nunca cobre conteúdo, e o × a dispensa.
 - **Barra compacta:** ao rolar além do formulário, o campo de valor, os cenários A/B/C e o resultado ficam sempre à vista.
 

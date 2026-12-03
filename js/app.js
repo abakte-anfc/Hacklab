@@ -6,6 +6,19 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const brl = E.formatBRL, usd = E.formatUSD, tx = E.formatTaxaCambio, pct = E.formatPct;
+  // Preço do dólar para leigos: 2 casas, como dinheiro (R$ 5,10). As 4 casas ficam só na seção técnica.
+  const dol = (x) => brl(Math.round(Number(x) / 100));
+  /** Uma frase que diz o que muda neste cenário em relação ao A (vazio no próprio A). */
+  function explicaCenario(cen, curto) {
+    const A0 = E.CENARIOS[0];
+    if (cen.id === A0.id) return '';
+    const partes = [];
+    if (cen.cotacaoX10000 !== A0.cotacaoX10000) partes.push('o dólar ' + (cen.cotacaoX10000 > A0.cotacaoX10000 ? 'subiu' : 'caiu') + ' de ' + dol(A0.cotacaoX10000) + ' para ' + dol(cen.cotacaoX10000));
+    if (cen.spreadBp !== A0.spreadBp || cen.taxaUsdCentavos !== A0.taxaUsdCentavos) partes.push('a margem da corretora e a taxa ficaram menores');
+    const resto = cen.cotacaoX10000 !== A0.cotacaoX10000 ? 'Os custos são os mesmos do A, então o mesmo dinheiro compra menos dólares.' : 'O dólar é o mesmo do A, então sobra mais dinheiro para as cotas.';
+    if (curto) return '<strong>Cenário ' + cen.id + ':</strong> ' + (cen.cotacaoX10000 !== A0.cotacaoX10000 ? partes[0] + '; os custos são os mesmos do A.' : 'mesmo dólar do A, com margem da corretora e taxa menores.');
+    return 'Você está vendo o <strong>cenário ' + cen.id + '</strong>: ' + partes.join(' e ') + '. ' + resto;
+  }
   const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
   const cotasTxt = (n) => plural(n, 'cota', 'cotas');
 
@@ -96,7 +109,8 @@
       el.className = 'manchete';
       txt = '<p class="manchete-grande">Seus ' + brl(sim.entrada.aporteCentavos) + ' viram <strong class="num-cotas">' + cotasTxt(r.cotas) + '</strong>.</p>' +
         '<p>O caminho custou <strong>' + brl(c.total) + '</strong> (' + pct(c.totalBp) + ' do que você enviou)' +
-        (r.saldoResidualUsdCentavos > 0 ? ' e sobraram <strong>' + usd(r.saldoResidualUsdCentavos) + '</strong> de troco em dólar.' : '.') + '</p>';
+        (r.saldoResidualUsdCentavos > 0 ? ' e sobraram <strong>' + usd(r.saldoResidualUsdCentavos) + '</strong> de troco em dólar.' : '.') + '</p>' +
+        (explicaCenario(sim.cenario) ? '<p class="manchete-cenario">' + explicaCenario(sim.cenario) + '</p>' : '');
     }
     el.innerHTML = '<div class="manchete-txt">' + txt + '</div>' + linaImg(pose, 'manchete-lina', alt);
   }
@@ -107,7 +121,7 @@
     { k: 'cotas', nome: 'Viraram cotas', cor: '#2E6B80', meu: true },
     { k: 'saldoResidual', nome: 'Troco em dólar', cor: '#6FA3B3', meu: true },
     { k: 'iof', nome: 'IOF simulado', cor: '#C2522B', meu: false },
-    { k: 'spread', nome: 'Spread do câmbio', cor: '#E8923E', meu: false },
+    { k: 'spread', nome: 'Margem da corretora (spread)', cor: '#E8923E', meu: false },
     { k: 'taxa', nome: 'Taxa da estrutura', cor: '#7A4325', meu: false },
     { k: 'arredondamento', nome: 'Diferença de centavos', cor: '#8E857B', meu: false },
     { k: 'naoEnviado', nome: 'Continua com você', cor: '#4E8FA6', meu: true },
@@ -120,7 +134,7 @@
       case 'cotas': return 'Seu dinheiro investido: ' + cotasTxt(r.cotas) + ' de ' + usd(sim.parametros.precoCotaUsdCentavos) + ' (' + usd(r.valorCotasUsdCentavos) + '). Em reais, sem spread, valem ' + brl(d.cotas) + '.';
       case 'saldoResidual': return 'O que não completou uma cota inteira (' + usd(r.saldoResidualUsdCentavos) + '). É seu: fica na sua conta em dólar e não é custo.';
       case 'iof': return 'Imposto simulado de ' + pct(sim.parametros.iofBp) + ' sobre o que você enviou. É tirado antes do câmbio.';
-      case 'spread': return 'A margem da corretora de câmbio: você paga ' + tx(r.cambioEfetivoX10000) + ' reais por dólar, e não ' + tx(cen.cotacaoX10000) + ' (' + pct(cen.spreadBp) + ' a mais).';
+      case 'spread': return 'A corretora vende o dólar um pouco mais caro que o preço do dia: você paga ' + dol(r.cambioEfetivoX10000) + ' por dólar, e não ' + dol(cen.cotacaoX10000) + '. Essa diferença é o lucro dela, chamado spread.';
       case 'taxa': return 'Taxa fixa de ' + usd(cen.taxaUsdCentavos) + ' da estrutura que organiza o investimento. É a mesma para qualquer aporte.';
       case 'naoEnviado': return 'A operação não foi feita porque o valor não chega a 1 cota. Nada foi cobrado: o valor inteiro continua na sua conta.';
       case 'arredondamento': return 'Sobra de arredondamento ao centavo nas contas. Nunca passa de 2 centavos.';
@@ -291,11 +305,11 @@
     switch (p.id) {
       case 'aporte': return 'Esse é o valor que sai da sua conta. É a única informação que você precisa dar.';
       case 'iof': return 'É um imposto sobre a operação de câmbio. Aqui simulamos ' + pct(sim.parametros.iofBp) + ', e ele é tirado <strong>antes</strong> de trocar por dólar.';
-      case 'cambio': return 'Você troca reais por dólares. O dólar de tela (o preço sem extras) está a R$ ' + tx(cen.cotacaoX10000) + ', mas a corretora cobra ' + pct(cen.spreadBp) +
-        ' de <strong>spread</strong> por cima. Você paga ' + tx(r.cambioEfetivoX10000) + ' reais por dólar, e não ' + tx(cen.cotacaoX10000) + '. Esse spread equivale a ' + brl(c.spread) + ' do seu dinheiro. ' +
-        'Contando também o imposto, cada dólar comprado custou <strong>R$ ' + tx(r.custoEfetivoPorUsdX10000) + '</strong>: é o custo efetivo por dólar.';
+      case 'cambio': return 'Você troca reais por dólares. O dólar do dia está a ' + dol(cen.cotacaoX10000) + ', mas a corretora vende um pouco mais caro, a ' + dol(r.cambioEfetivoX10000) + '. ' +
+        'Essa diferença é o lucro da corretora, chamado <strong>spread</strong> (' + pct(cen.spreadBp) + '), e custou ' + brl(c.spread) + ' do seu dinheiro. ' +
+        'Contando também o imposto, cada dólar comprado custou <strong>' + dol(r.custoEfetivoPorUsdX10000) + '</strong>: é o custo efetivo por dólar.';
       case 'taxa': return 'É a taxa da estrutura que guarda e organiza o seu investimento. É um valor <strong>fixo em dólar</strong>: não depende de quanto você investe.';
-      case 'cotas': return 'Cada cota custa ' + usd(sim.parametros.precoCotaUsdCentavos) + ' e só existe inteira. ' +
+      case 'cotas': return 'Cota é um pedacinho do investimento, como uma ficha. Neste exemplo cada uma custa ' + usd(sim.parametros.precoCotaUsdCentavos) + ' e só existe inteira. ' +
         (r.viavel ? 'Por isso entram ' + cotasTxt(r.cotas) + '. O que não completa uma cota (' + usd(r.saldoResidualUsdCentavos) + ') é o seu troco: fica na sua conta em dólar, não é custo.' : 'Com o que sobrou, não dá para completar nenhuma cota.');
       default: return '';
     }
@@ -311,7 +325,7 @@
       $('#passos').innerHTML = '<li class="passo cartao passo-bloq"><div class="passo-n" aria-hidden="true">!</div><div class="passo-c"><h3>Operação bloqueada: nada é cobrado</h3>' +
         '<p class="explica">' + porQueBloqueou(sim) + ' Por isso a operação não é feita, e o valor continua inteiro com você.</p>' +
         '<p class="explica"><strong>Conta de teste (não executada):</strong> ' + brl(A) + ' − IOF simulado de ' + brl(sim.passos[1].custo.valor) + ' = ' + brl(r.brlLiquidoAposIofCentavos) +
-        ', que viram ' + usd(r.usdConvertidoCentavos) + ' ao câmbio de R$ ' + tx(r.cambioEfetivoX10000) + '. Para pagar a taxa fixa (' + usd(sim.cenario.taxaUsdCentavos) + ') e 1 cota (' + usd(sim.parametros.precoCotaUsdCentavos) +
+        ', que viram ' + usd(r.usdConvertidoCentavos) + ' a ' + dol(r.cambioEfetivoX10000) + ' por dólar. Para pagar a taxa fixa (' + usd(sim.cenario.taxaUsdCentavos) + ') e 1 cota (' + usd(sim.parametros.precoCotaUsdCentavos) +
         ') seriam precisos ' + usd(b.usdNecessarioCentavos) + ': faltam ' + usd(b.usdFaltaCentavos) + '.</p>' +
         '<p class="pill-custo">Mínimo neste cenário: <strong>' + brl(minimo()) + '</strong></p></div></li>';
       $('#bases').innerHTML = '';
@@ -348,13 +362,13 @@
     const nb = (f) => (s) => (s.resultado.bloqueio ? '<span class="peq">não executado</span>' : f(s));
     const tabela = regiao('Tabela de comparação dos cenários, role para os lados se precisar', '<table class="tab"><caption class="sr">Comparação dos três cenários para o mesmo aporte de ' + brl(state.centavos) + '</caption>' +
       '<thead><tr><th scope="col">Para o aporte de ' + brl(state.centavos) + '</th>' + cab + '</tr></thead><tbody>' +
-      linha('Dólar de tela', (s) => 'R$ ' + tx(s.cenario.cotacaoX10000)) +
-      linha('Spread da corretora', (s) => pct(s.cenario.spreadBp)) +
-      linha('Câmbio efetivo', (s) => 'R$ ' + tx(s.resultado.cambioEfetivoX10000)) +
+      linha('Preço do dólar no dia', (s) => dol(s.cenario.cotacaoX10000)) +
+      linha('Margem da corretora (spread)', (s) => pct(s.cenario.spreadBp)) +
+      linha('Preço que você paga por dólar', (s) => dol(s.resultado.cambioEfetivoX10000)) +
       linha('Taxa da estrutura', (s) => usd(s.cenario.taxaUsdCentavos)) +
       linha('IOF simulado', nb((s) => brl(s.custosBRL.iof))) +
       linha('Dólares comprados', nb((s) => usd(s.resultado.usdConvertidoCentavos))) +
-      linha('Custo efetivo por dólar <span class="peq">(câmbio + IOF)</span>', nb((s) => 'R$ ' + tx(s.resultado.custoEfetivoPorUsdX10000))) +
+      linha('Custo efetivo por dólar <span class="peq">(câmbio + IOF)</span>', nb((s) => dol(s.resultado.custoEfetivoPorUsdX10000))) +
       linha('Dólares depois da taxa', nb((s) => usd(s.resultado.usdAposTaxaCentavos))) +
       linha('Cotas recebidas', (s) => (s.resultado.bloqueio ? '<strong>bloqueado</strong> <span class="peq">(mínimo ' + brl(E.aporteMinimo(cenario(s.cenario.id))) + ')</span>' : '<strong>' + s.resultado.cotas + '</strong>') + (s.resultado.cotas === melhor && melhor > 0 && sims.some((x) => x.resultado.cotas !== melhor) ? ' <span class="selo-mini">mais cotas</span>' : ''), 'dest') +
       linha('Troco em dólar', nb((s) => usd(s.resultado.saldoResidualUsdCentavos))) +
@@ -368,8 +382,8 @@
     const base = sims[0];
     const mudou = sims.slice(1).map((s) => {
       const itens = [];
-      if (s.cenario.cotacaoX10000 !== base.cenario.cotacaoX10000) itens.push('o dólar de tela foi de R$ ' + tx(base.cenario.cotacaoX10000) + ' para R$ ' + tx(s.cenario.cotacaoX10000) + ': os mesmos reais compram ' + usd(s.resultado.usdConvertidoCentavos) + ' em vez de ' + usd(base.resultado.usdConvertidoCentavos));
-      if (s.cenario.spreadBp !== base.cenario.spreadBp) itens.push('o spread foi de ' + pct(base.cenario.spreadBp) + ' para ' + pct(s.cenario.spreadBp));
+      if (s.cenario.cotacaoX10000 !== base.cenario.cotacaoX10000) itens.push('o dólar do dia foi de ' + dol(base.cenario.cotacaoX10000) + ' para ' + dol(s.cenario.cotacaoX10000) + ': os mesmos reais compram ' + usd(s.resultado.usdConvertidoCentavos) + ' em vez de ' + usd(base.resultado.usdConvertidoCentavos));
+      if (s.cenario.spreadBp !== base.cenario.spreadBp) itens.push('a margem da corretora (spread) foi de ' + pct(base.cenario.spreadBp) + ' para ' + pct(s.cenario.spreadBp));
       if (s.cenario.taxaUsdCentavos !== base.cenario.taxaUsdCentavos) itens.push('a taxa da estrutura foi de ' + usd(base.cenario.taxaUsdCentavos) + ' para ' + usd(s.cenario.taxaUsdCentavos));
       const dif = s.resultado.cotas - base.resultado.cotas;
       const res = dif === 0 ? 'Mesmo número de cotas.' : (dif > 0 ? 'Resultado: ' + plural(dif, 'cota a mais', 'cotas a mais') : 'Resultado: ' + plural(-dif, 'cota a menos', 'cotas a menos')) + ' que no cenário A.';
@@ -416,19 +430,19 @@
       itens = [
         linha('Você enviou', brl(A), 'É o valor que saiu da sua conta, em reais, antes de qualquer custo.'),
         linha('IOF simulado', '− ' + brl(c.iof), 'Imposto de exemplo de ' + pct(P.iofBp) + ' do que você enviou: sobram ' + brl(r.brlLiquidoAposIofCentavos) + ' para trocar.'),
-        linha('Virou dólar', usd(r.usdConvertidoCentavos), 'Cada dólar saiu por R$ ' + tx(r.cambioEfetivoX10000) + ': cotação de R$ ' + tx(cen.cotacaoX10000) + ' mais ' + pct(cen.spreadBp) + ' de spread (' + brl(c.spread) + ').'),
+        linha('Virou dólar', usd(r.usdConvertidoCentavos), 'O dólar do dia era ' + dol(cen.cotacaoX10000) + ', mas a corretora vende a ' + dol(r.cambioEfetivoX10000) + ': essa margem (spread) custou ' + brl(c.spread) + '.'),
         linha('Taxa da estrutura', '− ' + usd(cen.taxaUsdCentavos), 'Valor fixo em dólar, igual para qualquer aporte, e depois dele sobram ' + usd(r.usdAposTaxaCentavos) + '.'),
-        linha('Preço de cada cota', usd(P.precoCotaUsdCentavos), 'Só existe cota inteira: ' + usd(r.usdAposTaxaCentavos) + ' ÷ ' + usd(P.precoCotaUsdCentavos) + ' dá ' + cotasTxt(r.cotas) + '.'),
-        linha('Suas cotas', '<strong>' + cotasTxt(r.cotas) + '</strong>', 'É o que você recebe, e juntas elas valem ' + usd(r.valorCotasUsdCentavos) + '.', 'rl-ok'),
+        linha('Preço de cada cota', usd(P.precoCotaUsdCentavos), 'Cota é um pedacinho do investimento; aqui, cada uma custa ' + usd(P.precoCotaUsdCentavos) + '.'),
+        linha('Suas cotas', '<strong>' + cotasTxt(r.cotas) + '</strong>', usd(r.usdAposTaxaCentavos) + ' ÷ ' + usd(P.precoCotaUsdCentavos) + ' = ' + cotasTxt(r.cotas) + ' inteiras, que valem ' + usd(r.valorCotasUsdCentavos) + '.', 'rl-ok'),
         linha('Troco', usd(r.saldoResidualUsdCentavos), 'O que não completa uma cota é seu: fica na sua conta em dólar, e não é custo.', 'rl-ok'),
-        linha('Custo total', '<strong>' + brl(c.total) + '</strong>', 'IOF ' + brl(c.iof) + ' + spread ' + brl(c.spread) + ' + taxa ' + brl(c.taxa) + (c.arredondamento > 0 ? ' + ' + brl(c.arredondamento) + ' de centavos' : '') + ', ou ' + pct(c.totalBp) + ' do que você enviou.', 'rl-total'),
+        linha('Custo total', '<strong>' + brl(c.total) + '</strong>', 'IOF ' + brl(c.iof) + ' + margem da corretora ' + brl(c.spread) + ' + taxa ' + brl(c.taxa) + (c.arredondamento > 0 ? ' + ' + brl(c.arredondamento) + ' de centavos' : '') + ', ou ' + pct(c.totalBp) + ' do que você enviou.', 'rl-total'),
       ];
       conta = '<strong>Conferência:</strong> ' + brl(A) + ' = ' + brl(c.total) + ' de custos + ' + brl(d.cotas) + ' em cotas + ' + brl(d.saldoResidual) + ' de troco' +
-        (c.arredondamento < 0 ? ' − ' + brl(-c.arredondamento) + ' de centavos' : '') + (sim.conferencia.ok ? ' ✓' : ' ✗') + ' <span class="peq">(dólares convertidos pela cotação de R$ ' + tx(cen.cotacaoX10000) + ')</span>';
+        (c.arredondamento < 0 ? ' − ' + brl(-c.arredondamento) + ' de centavos' : '') + (sim.conferencia.ok ? ' ✓' : ' ✗') + ' <span class="peq">(dólares convertidos pelo dólar do dia, ' + dol(cen.cotacaoX10000) + ')</span>';
     }
     $('#recibo-corpo').innerHTML = '<article id="recibo-card" class="recibo" aria-label="Recibo de simulação"><div class="toldo toldo-recibo" aria-hidden="true"></div><div class="carimbo" aria-hidden="true">FICTÍCIO</div>' +
-      '<header class="recibo-topo">' + AVATAR + '<div><p class="recibo-t">Recibo de simulação</p><p class="peq">' + (r.bloqueio ? '<strong>Operação bloqueada</strong> · ' : '') + 'Cenário ' + cen.id + ' · dólar de tela R$ ' + tx(cen.cotacaoX10000) + ' · spread ' + pct(cen.spreadBp) + ' · taxa ' + usd(cen.taxaUsdCentavos) + '</p></div></header>' +
-      '<p class="lina-fala">' + fala + '</p>' +
+      '<header class="recibo-topo">' + AVATAR + '<div><p class="recibo-t">Recibo de simulação</p><p class="peq">' + (r.bloqueio ? '<strong>Operação bloqueada</strong> · ' : '') + 'Cenário ' + cen.id + ' · dólar do dia ' + dol(cen.cotacaoX10000) + ' · margem ' + pct(cen.spreadBp) + ' · taxa ' + usd(cen.taxaUsdCentavos) + '</p></div></header>' +
+      '<p class="lina-fala' + (explicaCenario(cen) && !r.bloqueio ? ' rec-cenario' : '') + '">' + (explicaCenario(cen) && !r.bloqueio ? explicaCenario(cen, true) : fala) + '</p>' +
       '<ul class="rl-lista">' + itens.join('') + '</ul>' +
       '<p class="rec-conta ' + (sim.conferencia.ok ? 'ok' : 'erro-conta') + '">' + conta + '</p>' +
       '<footer class="rec-rodape"><span>Código de conferência: <strong class="mono">' + E.codigoRecibo(sim) + '</strong></span><span class="peq">Tabela de parâmetros v' + P.versaoTabela + ' · mesma entrada, mesmo código · dados fictícios</span></footer></article>';
@@ -468,7 +482,7 @@
         ['R$ 0,00', false, 'Houve custos, sim. Veja a linha “Custo total” do recibo.']] },
       { q: 'Por que você recebeu ' + cotasTxt(r.cotas) + '?', ops: [
         ['Porque, depois dos custos, sobraram ' + usd(r.usdAposTaxaCentavos) + ' e cada cota custa ' + usd(P.precoCotaUsdCentavos) + '.', true, 'Isso! ' + usd(r.usdAposTaxaCentavos) + ' ÷ ' + usd(P.precoCotaUsdCentavos) + ' dá ' + cotasTxt(r.cotas) + ', e só existe cota inteira.'],
-        ['Porque ' + brl(sim.entrada.aporteCentavos) + ' dividido pelo dólar de R$ ' + tx(sim.cenario.cotacaoX10000) + ' dá esse número.', false, 'Quase: essa conta esquece o IOF, o spread e a taxa. Veja as linhas “Virou dólar” e “Preço de cada cota”.'],
+        ['Porque ' + brl(sim.entrada.aporteCentavos) + ' dividido pelo dólar de ' + dol(sim.cenario.cotacaoX10000) + ' dá esse número.', false, 'Quase: essa conta esquece o IOF, o spread e a taxa. Veja as linhas “Virou dólar” e “Preço de cada cota”.'],
         ['Porque a corretora escolhe quantas cotas entregar.', false, 'Ninguém escolhe: é conta. Veja a linha “Preço de cada cota”.']] },
     ];
     const resp = state.quiz.r;
@@ -594,7 +608,7 @@
       (x[1].resultado.cotas === x[2] && x[1].resultado.usdConvertidoCentavos === x[3] ? '<span class="ok">✓ bate</span>' : '<span class="erro-conta">✗ diverge</span>') + '</td></tr>').join('');
     const tabConf = regiao('Conferência com os exemplos do catálogo', '<table class="tab"><thead><tr><th scope="col">Conferência</th><th scope="col">Esperado (catálogo)</th><th scope="col">Nosso motor, agora</th><th scope="col">Resultado</th></tr></thead><tbody>' + conf + '</tbody></table>');
 
-    const gloss = [['Cotação (dólar de tela)', 'Quanto custa o dólar em reais naquele dia, sem nenhum extra.'], ['Spread', 'Margem que a corretora de câmbio cobra por cima da cotação.'], ['Câmbio efetivo', 'A cotação já com o spread. É o que você realmente paga.'],
+    const gloss = [['Dólar do dia (cotação)', 'Quanto custa o dólar em reais naquele dia, sem nenhum extra.'], ['Cota', 'Um pedacinho do investimento. Quem investe compra cotas inteiras; aqui cada uma custa US$ 10,00 (valor fictício).'], ['Spread', 'Margem que a corretora de câmbio cobra por cima da cotação.'], ['Câmbio efetivo', 'A cotação já com o spread. É o que você realmente paga.'],
       ['IOF simulado', 'Imposto sobre operações financeiras. Aqui é um exemplo de 1%, não a alíquota real.'], ['Taxa da estrutura', 'Taxa fixa, em dólar, da estrutura que organiza o investimento.'], ['Cota', 'A unidade do investimento. Aqui, cada uma custa US$ 10,00.'],
       ['Saldo residual (troco)', 'O que sobra e não completa uma cota inteira. Continua sendo seu.'], ['Memória de cálculo', 'O registro de como cada valor foi obtido.'], ['Conta de conferência', 'Uma segunda conta, feita por fora, para ver se o resultado bate.'],
       ['Custo efetivo por dólar', 'Quanto saiu da sua conta, em reais, para cada dólar comprado, contando câmbio, spread e imposto. A ideia vem do Valor Efetivo Total (VET) do Banco Central.'],
@@ -701,7 +715,7 @@
   // ------------------------------------------------------------- Lina guia (acompanha a rolagem)
   // A cada seção ela troca de pose e de fala; as falas usam os números da simulação atual.
   const ETAPAS = [['#destino', 'destino'], ['#caminho', 'caminho'], ['#cenarios', 'cenarios'], ['#recibo', 'recibo'], ['#resgate', 'resgate'], ['#kyc', 'kyc'], ['#como', 'como'], ['.rodape', 'fim']];
-  const guia = { etapa: null, fala: '', pose: '', dispensada: false, mexeu: false };
+  const guia = { etapa: null, fala: '', pose: '', dispensada: false, mexeu: false, termo: null };
   function falaDaGuia(etapa) {
     const sim = ultima || atual(), r = sim.resultado, c = sim.custosBRL;
     switch (etapa) {
@@ -719,7 +733,7 @@
       }
       case 'caminho': {
         if (!r.viavel) return ['pensando', 'Aqui a conta para antes de começar: o valor não cobre a taxa fixa mais 1 cota.'];
-        const m = [['o IOF simulado', c.iof], ['o spread do câmbio', c.spread], ['a taxa fixa', c.taxa]].sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0))[0];
+        const m = [['o IOF simulado', c.iof], ['a margem da corretora (spread)', c.spread], ['a taxa fixa', c.taxa]].sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0))[0];
         return ['explicando', 'São 5 etapas, sempre na mesma ordem. Aqui, quem mais pesa é <strong>' + m[0] + '</strong>: ' + brl(m[1]) + '.'];
       }
       case 'cenarios': {
@@ -752,7 +766,7 @@
     const g = $('#guia'); if (!g || guia.dispensada) return;
     const et = etapaVisivel();
     g.hidden = false;
-    const [pose, fala] = falaDaGuia(et);
+    const [pose, fala] = guia.termo ? ['explicando', '<strong>' + guia.termo.nome + ':</strong> ' + guia.termo.txt] : falaDaGuia(et);
     if (pose !== guia.pose) {
       const img = $('#guia-img'), b = $('#guia-lina');
       img.src = 'assets/lina/' + pose + '.webp'; img.width = DIM[pose][0]; img.height = DIM[pose][1];
@@ -761,6 +775,80 @@
     }
     if (fala !== guia.fala) { $('#guia-fala').innerHTML = fala; guia.fala = fala; }
     guia.etapa = et;
+  }
+  // ------------------------------------------------------------- glossário: a Lina explica palavras difíceis
+  // Ao passar o ponteiro, tocar ou focar (Tab) numa palavra sublinhada, a Lina explica no balão dela.
+  const GLOSSARIO = [
+    ['custo efetivo por dólar', 'Custo efetivo por dólar', 'Quanto saiu da sua conta, em reais, para cada dólar comprado, contando o imposto e a margem da corretora.'],
+    ['margem da corretora', 'Margem da corretora (spread)', 'É o lucro da corretora no câmbio: ela vende o dólar um pouco mais caro que o preço do dia.'],
+    ['spread', 'Spread', 'É o nome técnico da margem da corretora: ela vende o dólar um pouco mais caro que o preço do dia, e essa diferença é o lucro dela.'],
+    ['taxa da estrutura', 'Taxa da estrutura', 'Um valor fixo em dólar, cobrado por quem organiza e guarda o investimento. É o mesmo para qualquer valor investido.'],
+    ['taxa fixa', 'Taxa fixa', 'Um valor fixo em dólar, cobrado por quem organiza e guarda o investimento. É o mesmo para qualquer valor investido.'],
+    ['dólar do dia', 'Dólar do dia', 'Quanto custa 1 dólar em reais naquele dia, sem nenhum extra. Também se chama cotação.'],
+    ['cotação', 'Cotação', 'Quanto custa 1 dólar em reais naquele dia, sem nenhum extra.'],
+    ['IOF', 'IOF', 'Imposto sobre operações financeiras. Aqui usamos 1% só como exemplo, não é o valor real.'],
+    ['cotas?', 'Cota', 'Um pedacinho do investimento. Só dá para comprar cotas inteiras, e aqui cada uma custa US$ 10,00 (valor de exemplo).'],
+    ['troco', 'Troco', 'O que sobra e não completa uma cota. Fica com você, em dólar, e não é custo.'],
+    ['câmbio', 'Câmbio', 'A troca de reais por dólares.'],
+    ['cenários?', 'Cenário', 'Uma situação de exemplo: mudamos o preço do dólar ou os custos para você comparar o resultado.'],
+    ['aportes?', 'Aporte', 'O valor que você coloca para investir.'],
+    ['resgate', 'Resgate', 'Vender as cotas e trazer o dinheiro de volta para reais.'],
+    ['KYC', 'KYC', 'Sigla em inglês para “conheça seu cliente”: os documentos que a corretora pede para saber quem você é.'],
+  ];
+  const RE_TERMO = new RegExp('(?<![\\p{L}\\p{N}])(' + GLOSSARIO.map((g) => g[0]).join('|') + ')(?![\\p{L}\\p{N}])', 'iu');
+  const termoDe = (txt) => GLOSSARIO.find((g) => new RegExp('^(' + g[0] + ')$', 'iu').test(txt));
+  const AREAS_TERMOS = ['#manchete', '#destino', '#passos', '#bases', '#cenarios', '#recibo-card', '#quiz', '#resgate', '#kyc-corpo', '.hero-texto'];
+  const PULA = 'BUTTON, SVG, svg, INPUT, LABEL, SELECT, TEXTAREA, SUMMARY, A, TABLE, .termo, .lg-btn, .aba, .dock';
+  let marcando = false;
+  function marcarTermos() {
+    if (marcando) return; marcando = true;
+    for (const sel of AREAS_TERMOS) {
+      const raiz = document.querySelector(sel); if (!raiz) continue;
+      const feitos = new Set([...raiz.querySelectorAll('.termo')].map((t) => t.dataset.termo));
+      const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest(PULA) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      const nos = []; for (let n = w.nextNode(); n; n = w.nextNode()) nos.push(n);
+      for (const n of nos) {
+        let no = n;
+        for (let guarda = 0; guarda < 6 && no; guarda++) {
+          const m = RE_TERMO.exec(no.nodeValue); if (!m) break;
+          const g = termoDe(m[1]); const chave = g[1];
+          const depois = no.splitText(m.index); const resto = depois.splitText(m[1].length);
+          if (!feitos.has(chave)) {          // só a 1ª vez em cada área, para não poluir a leitura
+            feitos.add(chave);
+            const s = document.createElement('span');
+            s.className = 'termo'; s.tabIndex = 0; s.dataset.termo = chave; s.textContent = depois.nodeValue;
+            s.setAttribute('aria-description', g[2]);
+            depois.replaceWith(s);
+          }
+          no = resto;
+        }
+      }
+    }
+    marcando = false;
+  }
+  function explicarTermo(el) {
+    const g = el && GLOSSARIO.find((x) => x[1] === el.dataset.termo); if (!g) return;
+    if (guia.dispensada || !$('#guia') || $('#guia').hidden) { el.title = g[2]; return; }
+    guia.termo = { nome: g[1], txt: g[2] };
+    document.querySelectorAll('.termo.ativo').forEach((t) => t.classList.remove('ativo')); el.classList.add('ativo');
+    atualizaGuia();
+  }
+  function soltarTermo() {
+    if (!guia.termo) return;
+    guia.termo = null; document.querySelectorAll('.termo.ativo').forEach((t) => t.classList.remove('ativo'));
+    atualizaGuia();
+  }
+  function ligarTermos() {
+    const main = document.querySelector('main') || document.body;
+    marcarTermos();
+    let pend = 0;
+    new MutationObserver(() => { if (marcando) return; clearTimeout(pend); pend = setTimeout(marcarTermos, 30); }).observe(main, { childList: true, subtree: true });
+    main.addEventListener('pointerover', (e) => { const t = e.target.closest && e.target.closest('.termo'); if (t && e.pointerType !== 'touch') explicarTermo(t); });
+    main.addEventListener('pointerout', (e) => { const t = e.target.closest && e.target.closest('.termo'); if (t && e.pointerType !== 'touch' && !(e.relatedTarget && t.contains(e.relatedTarget))) soltarTermo(); });
+    main.addEventListener('focusin', (e) => { if (e.target.classList && e.target.classList.contains('termo')) explicarTermo(e.target); });
+    main.addEventListener('focusout', (e) => { if (e.target.classList && e.target.classList.contains('termo')) soltarTermo(); });
+    document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('.termo'); if (t) explicarTermo(t); else soltarTermo(); });   // toque no celular
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarTermo(); });
   }
   function ligarGuia() {
     if (!$('#guia')) return;
@@ -792,6 +880,7 @@
     ligarEventos();
     renderTudo();
     ligarGuia();
+    ligarTermos();
   }
   iniciar();
 })();

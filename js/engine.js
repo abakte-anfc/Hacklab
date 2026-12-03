@@ -36,11 +36,11 @@
   // Cenários. A e B são os exemplos do catálogo (só a cotação muda de A para B).
   // C troca a TABELA DE CUSTO (spread 1% e taxa US$ 5,00) com a mesma cotação de A.
   const CENARIOS = Object.freeze([
-    Object.freeze({ id: 'A', nome: 'Dólar a R$ 5,00', descricao: 'Custos padrão: spread de 2% e taxa de US$ 10,00',
+    Object.freeze({ id: 'A', nome: 'Dólar a R$ 5,00', descricao: 'Custos padrão: margem da corretora de 2% e taxa de US$ 10,00',
       cotacaoX10000: 50000, spreadBp: 200, taxaUsdCentavos: 1000 }),
     Object.freeze({ id: 'B', nome: 'Dólar a R$ 5,50', descricao: 'O dólar subiu. Mesmos custos do A',
       cotacaoX10000: 55000, spreadBp: 200, taxaUsdCentavos: 1000 }),
-    Object.freeze({ id: 'C', nome: 'Custos menores', descricao: 'Dólar a R$ 5,00, com spread de 1% e taxa de US$ 5,00',
+    Object.freeze({ id: 'C', nome: 'Custos menores', descricao: 'Dólar a R$ 5,00, com margem da corretora de 1% e taxa de US$ 5,00',
       cotacaoX10000: 50000, spreadBp: 100, taxaUsdCentavos: 500 }),
   ]);
 

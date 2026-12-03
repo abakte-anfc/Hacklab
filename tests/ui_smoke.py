@@ -64,6 +64,11 @@ async def main():
         ok('✓' in await texto(pg, '.rec-conta'), 'conferência do recibo fecha (✓)')
         h = (await pg.locator('#recibo-card').bounding_box())['height']
         ok(h <= 900, f'recibo cabe em uma tela de 900 px (altura {h:.0f})')
+        for cc in 'BC':
+            await pg.click(f'#abas [data-cen="{cc}"]'); await pg.wait_for_timeout(120)
+            hc = await pg.evaluate("document.querySelector('#recibo-card').offsetHeight")
+            ok(hc <= 900 and f'Cenário {cc}:' in await texto(pg, '#recibo-card'), f'cenário {cc}: recibo explica o que mudou e cabe em uma tela (altura {hc:.0f})')
+        await pg.click('#abas [data-cen="A"]'); await pg.wait_for_timeout(120)
         ok(await pg.locator('#recibo-card .rl-frase').count() == await pg.locator('#recibo-card .rl').count() >= 8, 'cada linha do recibo tem uma frase da Lina')
         rot = [ (await x.inner_text()).strip() for x in await pg.locator('#recibo-card .rl-rot').all() ]
         ok(all(r in rot for r in ['Você enviou', 'IOF simulado', 'Virou dólar', 'Taxa da estrutura', 'Preço de cada cota', 'Suas cotas', 'Troco', 'Custo total']), f'recibo segue o caminho: aporte, descontos, valor convertido, preço, quantidade e troco')
@@ -106,7 +111,8 @@ async def main():
         ok('R$ 1.000,00' in await texto(pg, '#recibo-card') and await pg.input_value('#aporte') == '1.000,00', 'Ver recibo abre o recibo explicado daquele aporte')
         await pg.fill('#aporte', '10.200'); await pg.wait_for_timeout(150)
         ok('3,43%' in await texto(pg, '#bases summary') and '3,00%' in await texto(pg, '#bases summary'), 'explica por que 3,43% e não 1% + 2%')
-        ok('5,1515' in await texto(pg, '#passos'), 'custo efetivo por dólar aparece na etapa do câmbio (R$ 5,1515)')
+        ok('R$ 5,15' in await texto(pg, '#passos'), 'custo efetivo por dólar aparece na etapa do câmbio (R$ 5,15)')
+        ok('5,0000' not in (await texto(pg, 'main')).replace(await texto(pg, '#como'), ''), 'fora da seção técnica, preço do dólar aparece com 2 casas (R$ 5,10, não R$ 5,1000)')
         await pg.click('[data-quiz="0:0"]'); await pg.wait_for_timeout(80)
         ok(await pg.locator('#quiz .quiz-fb.nao').count() == 1, 'quiz: resposta errada recebe dica de qual linha reler')
         await pg.click('[data-quiz="0:1"]'); await pg.click('[data-quiz="1:0"]'); await pg.wait_for_timeout(80)
@@ -157,6 +163,20 @@ async def main():
         await pg.set_viewport_size({'width': 1280, 'height': 900})
         imgs = await pg.evaluate("[...document.images].filter(i=>i.offsetParent&&(!i.complete||i.naturalWidth===0)).map(i=>i.src)")
         ok(not imgs and not falhou, f'imagens da Lina carregam sem falhas {imgs[:2]}')
+
+        print('Glossário: a Lina explica palavras')
+        await pg.evaluate("window.scrollTo(0, document.querySelector('#recibo').offsetTop - 80)"); await pg.wait_for_timeout(200)
+        ok(await pg.locator('#recibo-card .termo').count() >= 5, 'recibo tem palavras marcadas para a Lina explicar')
+        termo = pg.locator('#recibo-card .termo[data-termo="IOF"]').first
+        antes = await texto(pg, '#guia-fala')
+        await termo.hover(); await pg.wait_for_timeout(120)
+        ok('Imposto sobre operações financeiras' in await texto(pg, '#guia-fala'), 'passar o ponteiro em "IOF" faz a Lina explicar no balão')
+        await pg.mouse.move(2, 2); await pg.wait_for_timeout(120)
+        ok(await texto(pg, '#guia-fala') == antes, 'ao tirar o ponteiro, a Lina volta à fala da seção')
+        await pg.locator('#recibo-card .termo').first.focus(); await pg.wait_for_timeout(80)
+        ok(':' in await texto(pg, '#guia-fala') and await pg.locator('.termo.ativo').count() == 1, 'focar uma palavra com Tab também mostra a explicação')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(80)
+        ok(await pg.locator('.termo.ativo').count() == 0, 'Esc fecha a explicação')
 
         print('Lina guia')
         await pg.evaluate("window.scrollTo(0,0)"); await pg.wait_for_timeout(400)
