@@ -184,6 +184,13 @@ async def main():
         await pg.evaluate("window.scrollTo(0, document.querySelector('#recibo').offsetTop - 80)"); await pg.wait_for_timeout(200)
         await pg.locator('#recibo-card .termo').first.focus(); await pg.wait_for_timeout(80)
         ok(':' in await texto(pg, '#guia-fala') and await pg.locator('.termo.ativo').count() == 1, 'focar uma palavra com Tab também mostra a explicação')
+        await pg.evaluate("window.scrollTo(0, document.querySelector('#destino').offsetTop - 80)"); await pg.wait_for_timeout(300)
+        await pg.locator('#destino .termo').first.hover(); await pg.wait_for_timeout(120)
+        await pg.locator('#destino .hit').nth(1).hover(); await pg.wait_for_timeout(150)
+        ok('Essa fatia' in await texto(pg, '#guia-fala'), 'depois de explicar uma palavra, passar o ponteiro numa fatia da nota faz a Lina falar da fatia')
+        await pg.keyboard.press('Escape'); await pg.mouse.move(2, 2)
+        await pg.evaluate("window.scrollTo(0, document.querySelector('#recibo').offsetTop - 80)"); await pg.wait_for_timeout(300)
+        await pg.locator('#recibo-card .termo').first.focus(); await pg.wait_for_timeout(80)
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(80)
         ok(await pg.locator('.termo.ativo').count() == 0 and await texto(pg, '#guia-fala') == antes, 'Esc fecha a explicação e a Lina volta à fala da seção')
 

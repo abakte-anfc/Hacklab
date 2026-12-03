@@ -267,6 +267,7 @@
 
   function setParte(k, fixa) {
     state.parte = { k: k, fixa: !!fixa && !!k };
+    if (k) largarExplicacao();   // a fatia da nota tem prioridade: a Lina passa a falar dela
     aplicaParte();
     atualizaGuia();
   }
@@ -638,6 +639,7 @@
 
   // ------------------------------------------------------------- orquestração
   function renderTudo() {
+    largarExplicacao();
     const sims = todos();
     const sim = sims.find((s) => s.cenario.id === state.cenarioId);
     ultima = sim;
@@ -680,7 +682,7 @@
       if (t) {
         if (t.dataset.valor) { hero.value = mini.value = t.dataset.valor; tratarEntrada(t.dataset.valor, 'hero'); }
         else if (t.dataset.cen) { state.cenarioId = t.dataset.cen; state.cotasResgate = null; renderTudo(); }
-        else if (t.dataset.kyccaso) { state.kycCaso = t.dataset.kyccaso; renderKyc(); atualizaGuia(); const b = document.querySelector('[data-kyccaso="' + state.kycCaso + '"]'); if (b) b.focus(); }
+        else if (t.dataset.kyccaso) { state.kycCaso = t.dataset.kyccaso; largarExplicacao(); renderKyc(); atualizaGuia(); const b = document.querySelector('[data-kyccaso="' + state.kycCaso + '"]'); if (b) b.focus(); }
         else if (t.dataset.recibo) {
           const v = E.formatCentavos(parseInt(t.dataset.recibo, 10)); hero.value = mini.value = v; tratarEntrada(v, 'hero');
           $('#recibo').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -716,7 +718,7 @@
   // A cada seção ela troca de pose e de fala; as falas usam os números da simulação atual.
   const ETAPAS = [['#destino', 'destino'], ['#caminho', 'caminho'], ['#cenarios', 'cenarios'], ['#recibo', 'recibo'], ['#resgate', 'resgate'], ['#kyc', 'kyc'], ['#como', 'como'], ['.rodape', 'fim']];
   const guia = { etapa: null, fala: '', pose: '', dispensada: false, mexeu: false, termo: null, virada: false };
-  const APONTA = ['explicando', 'alerta', 'comparando'];
+  const APONTA = ['explicando'];   // só a pose que aponta precisa olhar para o conteúdo
   function falaDaGuia(etapa) {
     const sim = ultima || atual(), r = sim.resultado, c = sim.custosBRL;
     switch (etapa) {
@@ -728,7 +730,7 @@
       case 'destino': {
         if (!r.viavel) return ['pensando', 'A nota continua inteira com você: nada foi cobrado. Tente <strong>' + brl(minimo()) + '</strong> ou mais.'];
         const k = state.parte.k, g = k && geo.find((x) => x.k === k);
-        if (g) return ['explicando', 'Essa fatia é <strong>' + parteDe(k).nome.toLowerCase() + '</strong>: ' + brl(g.v) + ' do seu aporte.'];
+        if (g) return ['explicando', 'Essa fatia é <strong>' + parteDe(k).nome.replace(/^([A-ZÀ-Ú])(?=[a-zà-ú])/, (x) => x.toLowerCase()) + '</strong>: ' + brl(g.v) + ' do seu aporte.'];
         if (acimaDoLimite(sim)) return ['alerta', 'Opa! O custo deu ' + pct(c.totalBp) + ', acima do limite que você marcou.'];
         return ['explicando', 'Essa nota é o seu aporte. O azul virou cota; as tiras da ponta ficaram pelo caminho.'];
       }
@@ -768,10 +770,12 @@
     const et = etapaVisivel();
     g.hidden = false;
     if (guia.termo && guia.termo.etapa !== et) { guia.termo = null; if (emFoco) { emFoco.classList.remove('ativo', 'em-foco'); emFoco = null; } }   // mudou de seção: volta a guiar
-    const [pose, fala] = guia.termo ? ['explicando', '<strong>' + guia.termo.nome + ':</strong> ' + guia.termo.txt] : falaDaGuia(et);
-    if (pose !== guia.pose) {
+    const [pose, fala] = guia.termo ? [guia.termo.pose, '<strong>' + guia.termo.nome + ':</strong> ' + guia.termo.txt] : falaDaGuia(et);
+    const nova = guia.termo && guia.termo.n !== guia.ultimaN;
+    if (pose !== guia.pose || nova) {
+      guia.ultimaN = guia.termo ? guia.termo.n : null;
       const img = $('#guia-img'), b = $('#guia-lina');
-      img.src = 'assets/lina/' + pose + '.webp'; img.width = DIM[pose][0]; img.height = DIM[pose][1];
+      if (pose !== guia.pose) { img.src = 'assets/lina/' + pose + '.webp'; img.width = DIM[pose][0]; img.height = DIM[pose][1]; }
       // Espelhar dá variedade às poses. Quando ela aponta ou mostra algo, sempre olha para o conteúdo (à esquerda).
       guia.virada = APONTA.includes(pose) ? true : !guia.virada;
       b.classList.toggle('virada', guia.virada);
@@ -869,6 +873,19 @@
     if (el.matches('.tab-resgate tbody tr')) { const c = [...el.children].map((x) => limpa(x.textContent)); return [c[0], c.slice(1).join(' · ')]; }
     return null;
   }
+  // Pose conforme o assunto: dinheiro guardado → cofrinho; comparação → comparando; documentos → prancheta; custos → explicando.
+  const POSE_ASSUNTO = [
+    [/cota|troco|resgate|aporte|você enviou/i, 'cofrinho'],
+    [/cenário|virou dólar|preço do dólar|preço que você paga|dólares|^R\$/i, 'comparando'],
+    [/kyc|ficha|comprovante|declaração|documento/i, 'prancheta'],
+    [/custo total/i, 'alerta'],
+  ];
+  function poseDoAssunto(nome, el) {
+    if (el && el.matches('.ck')) return 'prancheta';
+    if (el && el.matches('#cenarios tbody tr, #tres-aportes tbody tr')) return 'comparando';
+    const p = POSE_ASSUNTO.find(([re]) => re.test(nome));
+    return p ? p[1] : 'explicando';
+  }
   let emFoco = null;
   function explicarTermo(el) {
     if (el === emFoco) return;
@@ -878,11 +895,17 @@
     if (guia.dispensada || !$('#guia') || $('#guia').hidden) { if (el.classList.contains('termo')) el.title = txt; return; }
     if (emFoco) emFoco.classList.remove('ativo', 'em-foco');
     emFoco = el; el.classList.add(el.classList.contains('termo') ? 'ativo' : 'em-foco');
-    guia.termo = { nome, txt, etapa: etapaVisivel(), solto: false };
+    guia.termo = { nome, txt, etapa: etapaVisivel(), solto: false, pose: poseDoAssunto(nome, el), n: (guia.termo ? guia.termo.n : 0) + 1 };
     atualizaGuia();
   }
   // Ao tirar o ponteiro, a Lina NÃO volta à fala anterior: a última explicação fica no balão (sem destaque)
   // até a pessoa explicar outra coisa ou rolar para outra seção. Esc apaga de vez.
+  // Qualquer outra ação da pessoa (fatia da nota, valor, cenário, documentos) tira a explicação do balão,
+  // para a Lina reagir ao que acabou de acontecer.
+  function largarExplicacao() {
+    if (emFoco) { emFoco.classList.remove('ativo', 'em-foco'); emFoco = null; }
+    guia.termo = null;
+  }
   function soltarTermo(deVez) {
     if (emFoco) emFoco.classList.remove('ativo', 'em-foco');
     emFoco = null;
