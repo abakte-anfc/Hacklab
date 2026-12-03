@@ -4,7 +4,7 @@ Simulador didático e **fictício**: a pessoa digita um único valor em reais e 
 
 > Tudo aqui é fictício. Sem cotação real, sem oferta, sem recomendação e sem promessa de rentabilidade. O IOF de 1% é uma hipótese didática, não a alíquota real.
 
-**Demo:** https://abakte-anfc.github.io/Hacklab/ · **Recibo do exemplo A:** https://abakte-anfc.github.io/Hacklab/?v=1020000&c=A · **Vídeo pitch:** `COLE_AQUI_O_LINK_DO_VIDEO`
+**Demo:** https://abakte-anfc.github.io/Hacklab/ · **Recibo do exemplo A:** https://abakte-anfc.github.io/Hacklab/?v=1020000&c=A · **Vídeo pitch:** https://youtu.be/lXt7RZn_Lz4
 
 ## O que entrega (nível "Difícil", com os níveis Fácil e Médio incluídos)
 

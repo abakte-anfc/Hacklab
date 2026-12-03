@@ -9,7 +9,7 @@ Quanto vira em dólar?
 Quem investe fora do país envia reais e recebe menos cotas do que esperava, porque ninguém explica o caminho do dinheiro. Cada custo é pequeno e legítimo (IOF, câmbio, spread, taxa da estrutura, arredondamento), mas juntos geram a pergunta "para onde foi meu dinheiro?". Criamos um simulador com **um único campo**: a pessoa digita quanto quer investir e vê, em cinco etapas, o valor antes e depois de cada custo, uma nota de dólar fatiada com o destino de cada centavo, a comparação de três cenários, um recibo de uma tela com a Lina explicando cada linha, o caminho de volta (resgate), documentos de cadastro fictícios e a memória de cálculo completa. A Lina acompanha a pessoa pela página e explica cada parte com os números dela. O motor de cálculo é separado da interface, usa só inteiros (centavos) e é testado contra os exemplos do enunciado, contra uma planilha com fórmulas e contra uma conta independente. Dados 100% fictícios.
 
 ## (iii) Vídeo pitch (até 3 min) ou slides
-Link público, não listado ou público, nunca privado: `<COLE O LINK>`. Roteiro em [`roteiro-video.md`](roteiro-video.md).
+Link (não listado): https://youtu.be/lXt7RZn_Lz4 — 2min38. Roteiro em [`roteiro-video.md`](roteiro-video.md).
 
 ## (iv) Código-fonte (repositório público)
 https://github.com/abakte-anfc/Hacklab
