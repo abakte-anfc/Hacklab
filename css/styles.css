@@ -374,10 +374,24 @@ p { margin: 0 0 .75rem; }
 .doc-rev { border-color: var(--marrom); }
 .doc mark { background: #FBE3B5; color: inherit; padding: 0 .2rem; border-radius: 4px; }
 /* ---------- palavras que a Lina explica (glossário ao passar o ponteiro) ---------- */
-.termo { text-decoration: underline dotted var(--laranja) 2px; text-underline-offset: 3px; cursor: help; border-radius: 4px; }
-.termo:hover, .termo.ativo { background: #FCE6D6; }
-.termo:focus-visible { outline: 3px solid var(--laranja); outline-offset: 1px; }
-.guia-fala { transition: background-color .2s; }
+.termo { text-decoration: underline dotted var(--laranja) 2px; text-underline-offset: 3px; cursor: help; border-radius: 6px; transition: background-color .15s, color .15s, box-shadow .15s; }
+.termo:hover { background: #FCE6D6; }
+.termo.ativo { background: var(--laranja); color: #fff; text-decoration: none; box-shadow: 0 0 0 3px var(--laranja), 0 3px 0 4px #B9551F; }
+.termo:focus-visible { outline: 3px solid var(--petroleo); outline-offset: 3px; }
+.rl, .passo, #cenarios tbody tr, #tres-aportes tbody tr, .ck { transition: background-color .15s, box-shadow .15s; }
+.em-foco { background: #FFF1E4 !important; box-shadow: inset 5px 0 0 var(--laranja); border-radius: 10px; }
+.rl.em-foco { margin: 0 -.6rem; padding-left: .6rem; padding-right: .6rem; }
+tr.em-foco > * { background: #FFF1E4 !important; }
+tr.em-foco > :first-child { box-shadow: inset 5px 0 0 var(--laranja); }
+.guia-fala { transition: background-color .2s, border-color .2s; }
+.guia-fala.sobre-algo { background: #FFF1E4; border-color: var(--laranja); }
+.guia-fala.sobre-algo::after { background: #FFF1E4; border-color: var(--laranja); }
+.guia-fala.pisca { animation: guia-pisca .35s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes guia-pisca { 0% { transform: scale(.94); } 100% { transform: none; } }
+.guia-lina img { transition: transform .25s; }
+.guia-lina.virada img { transform: scaleX(-1); }
+.guia-lina.virada.pulo img { animation-name: guia-pulo-v; }
+@keyframes guia-pulo-v { 0% { transform: scaleX(-1) translateY(14px) scale(.92, 1.05); opacity: .3; } 60% { transform: scaleX(-1) translateY(-6px); opacity: 1; } 100% { transform: scaleX(-1); } }
 
 /* ---------- Lina guia: acompanha a pessoa desde o começo, troca de pose e de fala por seção.
    Ela nunca cobre conteúdo: em telas largas mora numa coluna reservada à direita; em telas estreitas, numa bancada fixa no rodapé. ---------- */
@@ -454,7 +468,7 @@ body.com-guia .manchete { margin-top: 1.4rem; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .fatia, .ainda-barra, .cb-barra, .dock, .balao-nota { transition: none; }
-  .guia-lina.pulo img { animation: none; }
+  .guia-lina.pulo img, .guia-lina.virada.pulo img, .guia-fala.pisca { animation: none; }
 }
 @media print {
   .termo { text-decoration: none; background: none; }

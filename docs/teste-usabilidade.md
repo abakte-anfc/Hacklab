@@ -69,7 +69,7 @@ Este arquivo é o roteiro e o registro. **Os campos abaixo estão em branco de p
 | Preço da cota | O recibo e o caminho explicam que **cota é um pedacinho do investimento** e que, neste exemplo, cada uma custa US$ 10,00; a linha "Suas cotas" mostra a conta (US$ 1.970,00 ÷ US$ 10,00 = 197). |
 | Mudança de cenário | Ao escolher B ou C, o resultado e o recibo dizem **o que mudou** ("o dólar subiu de R$ 5,00 para R$ 5,50; os custos são os mesmos do A"). |
 | Muitos dígitos | Preço do dólar agora aparece **como dinheiro, com 2 casas** (R$ 5,00, R$ 5,10). As 4 casas ficaram só na seção técnica "Como calculamos". "Dólar de tela" virou **"dólar do dia"**. |
-| Palavras difíceis em geral | **Glossário com a Lina:** palavras como spread, IOF, cota, câmbio, taxa da estrutura, troco e cenário ficam sublinhadas; ao passar o ponteiro, tocar ou usar Tab, a Lina explica no balão dela. |
+| Palavras difíceis em geral | **A Lina explica:** palavras difíceis ficam sublinhadas, e as linhas do recibo, as etapas, a tabela de cenários e o checklist também respondem. Ao passar o ponteiro, tocar ou usar Tab, o item fica em destaque e a Lina explica no balão dela. |
 
 ## Rodada 2 · `<data>` · com as mudanças acima
 

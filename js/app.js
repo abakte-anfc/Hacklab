@@ -715,7 +715,8 @@
   // ------------------------------------------------------------- Lina guia (acompanha a rolagem)
   // A cada seção ela troca de pose e de fala; as falas usam os números da simulação atual.
   const ETAPAS = [['#destino', 'destino'], ['#caminho', 'caminho'], ['#cenarios', 'cenarios'], ['#recibo', 'recibo'], ['#resgate', 'resgate'], ['#kyc', 'kyc'], ['#como', 'como'], ['.rodape', 'fim']];
-  const guia = { etapa: null, fala: '', pose: '', dispensada: false, mexeu: false, termo: null };
+  const guia = { etapa: null, fala: '', pose: '', dispensada: false, mexeu: false, termo: null, virada: false };
+  const APONTA = ['explicando', 'alerta', 'comparando'];
   function falaDaGuia(etapa) {
     const sim = ultima || atual(), r = sim.resultado, c = sim.custosBRL;
     switch (etapa) {
@@ -766,14 +767,22 @@
     const g = $('#guia'); if (!g || guia.dispensada) return;
     const et = etapaVisivel();
     g.hidden = false;
+    if (guia.termo && guia.termo.etapa !== et) { guia.termo = null; if (emFoco) { emFoco.classList.remove('ativo', 'em-foco'); emFoco = null; } }   // mudou de seção: volta a guiar
     const [pose, fala] = guia.termo ? ['explicando', '<strong>' + guia.termo.nome + ':</strong> ' + guia.termo.txt] : falaDaGuia(et);
     if (pose !== guia.pose) {
       const img = $('#guia-img'), b = $('#guia-lina');
       img.src = 'assets/lina/' + pose + '.webp'; img.width = DIM[pose][0]; img.height = DIM[pose][1];
+      // Espelhar dá variedade às poses. Quando ela aponta ou mostra algo, sempre olha para o conteúdo (à esquerda).
+      guia.virada = APONTA.includes(pose) ? true : !guia.virada;
+      b.classList.toggle('virada', guia.virada);
       b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo');
       guia.pose = pose;
     }
-    if (fala !== guia.fala) { $('#guia-fala').innerHTML = fala; guia.fala = fala; }
+    if (fala !== guia.fala) {
+      const bal = $('#guia-fala'); bal.innerHTML = fala; guia.fala = fala;
+      if (guia.termo) { bal.classList.remove('pisca'); void bal.offsetWidth; bal.classList.add('pisca'); }   // balão "acorda" quando explica algo
+    }
+    $('#guia-fala').classList.toggle('sobre-algo', !!(guia.termo && !guia.termo.solto));
     guia.etapa = et;
   }
   // ------------------------------------------------------------- glossário: a Lina explica palavras difíceis
@@ -826,29 +835,85 @@
     }
     marcando = false;
   }
+  // Linhas que a Lina também explica: recibo, etapas do caminho, tabela de cenários, checklist e três aportes.
+  const LINHAS = '.rl, .passo, #cenarios tbody tr, #tres-aportes tbody tr, .ck, .tab-resgate tbody tr';
+  const EXPLICA_CEN = {
+    'Preço do dólar no dia': 'Quanto custa 1 dólar em reais nesse cenário, sem nenhum extra.',
+    'Margem da corretora (spread)': 'Quanto a corretora cobra a mais em cima do preço do dólar. É o lucro dela no câmbio.',
+    'Preço que você paga por dólar': 'O preço do dia mais a margem da corretora: é quanto cada dólar realmente custa.',
+    'Taxa da estrutura': 'Valor fixo em dólar, igual para qualquer valor investido.',
+    'IOF simulado': 'O imposto de exemplo, 1% do que você enviou.',
+    'Dólares comprados': 'Quantos dólares o seu dinheiro comprou depois do imposto e da margem.',
+    'Custo efetivo por dólar': 'Quanto saiu da sua conta para cada dólar, contando imposto e margem.',
+    'Dólares depois da taxa': 'O que sobrou em dólar depois da taxa fixa. É isso que vira cotas.',
+    'Cotas recebidas': 'Quantos pedacinhos do investimento (cotas) você recebe em cada cenário.',
+    'Troco em dólar': 'O que não completou uma cota. Fica com você e não é custo.',
+    'Custo total': 'Tudo o que ficou pelo caminho: imposto, margem da corretora e taxa.',
+  };
+  const limpa = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  const corta = (s, n) => (s.length > n ? s.slice(0, s.lastIndexOf(' ', n)) + '…' : s);
+  function textoDaLinha(el) {
+    const q = (s) => limpa(el.querySelector(s) && el.querySelector(s).textContent);
+    if (el.matches('.rl')) return [q('.rl-rot'), q('.rl-frase')];
+    if (el.matches('.passo')) return [q('h3'), corta(q('.explica'), 230)];
+    if (el.matches('.ck')) return [q('.ck-t strong'), q('.ck-t small') + ' Situação: ' + q('.ck-st').toLowerCase() + '.'];
+    if (el.matches('#cenarios tbody tr')) {
+      const rot = limpa(el.querySelector('th') && el.querySelector('th').childNodes[0].textContent);
+      const chave = Object.keys(EXPLICA_CEN).find((k) => rot.startsWith(k));
+      return chave ? [chave, EXPLICA_CEN[chave]] : null;
+    }
+    if (el.matches('#tres-aportes tbody tr')) {
+      const c = [...el.children].map((x) => limpa(x.textContent));
+      return [c[0], 'Com ' + c[0] + ' você recebe ' + c[1] + ' cotas e o caminho custa ' + c[2] + ' (' + c[3] + '). A taxa fixa sozinha pesa ' + c[4] + '.'];
+    }
+    if (el.matches('.tab-resgate tbody tr')) { const c = [...el.children].map((x) => limpa(x.textContent)); return [c[0], c.slice(1).join(' · ')]; }
+    return null;
+  }
+  let emFoco = null;
   function explicarTermo(el) {
-    const g = el && GLOSSARIO.find((x) => x[1] === el.dataset.termo); if (!g) return;
-    if (guia.dispensada || !$('#guia') || $('#guia').hidden) { el.title = g[2]; return; }
-    guia.termo = { nome: g[1], txt: g[2] };
-    document.querySelectorAll('.termo.ativo').forEach((t) => t.classList.remove('ativo')); el.classList.add('ativo');
+    if (el === emFoco) return;
+    let nome, txt;
+    if (el.classList.contains('termo')) { const g = GLOSSARIO.find((x) => x[1] === el.dataset.termo); if (!g) return; nome = g[1]; txt = g[2]; }
+    else { const t = textoDaLinha(el); if (!t || !t[1]) return soltarTermo(); nome = t[0]; txt = t[1]; }
+    if (guia.dispensada || !$('#guia') || $('#guia').hidden) { if (el.classList.contains('termo')) el.title = txt; return; }
+    if (emFoco) emFoco.classList.remove('ativo', 'em-foco');
+    emFoco = el; el.classList.add(el.classList.contains('termo') ? 'ativo' : 'em-foco');
+    guia.termo = { nome, txt, etapa: etapaVisivel(), solto: false };
     atualizaGuia();
   }
-  function soltarTermo() {
+  // Ao tirar o ponteiro, a Lina NÃO volta à fala anterior: a última explicação fica no balão (sem destaque)
+  // até a pessoa explicar outra coisa ou rolar para outra seção. Esc apaga de vez.
+  function soltarTermo(deVez) {
+    if (emFoco) emFoco.classList.remove('ativo', 'em-foco');
+    emFoco = null;
     if (!guia.termo) return;
-    guia.termo = null; document.querySelectorAll('.termo.ativo').forEach((t) => t.classList.remove('ativo'));
+    if (deVez === true) guia.termo = null; else guia.termo.solto = true;
     atualizaGuia();
   }
+  const alvoDe = (n) => (n && n.closest ? n.closest('.termo') || n.closest(LINHAS) : null);
   function ligarTermos() {
     const main = document.querySelector('main') || document.body;
     marcarTermos();
     let pend = 0;
     new MutationObserver(() => { if (marcando) return; clearTimeout(pend); pend = setTimeout(marcarTermos, 30); }).observe(main, { childList: true, subtree: true });
-    main.addEventListener('pointerover', (e) => { const t = e.target.closest && e.target.closest('.termo'); if (t && e.pointerType !== 'touch') explicarTermo(t); });
-    main.addEventListener('pointerout', (e) => { const t = e.target.closest && e.target.closest('.termo'); if (t && e.pointerType !== 'touch' && !(e.relatedTarget && t.contains(e.relatedTarget))) soltarTermo(); });
+    // Só reage quando a pessoa MEXE o ponteiro. Ao rolar a página com o mouse parado, o navegador gera eventos
+    // "falsos" sobre o que passa embaixo do cursor; esses são ignorados (mesma posição ou logo depois de rolar).
+    let ux = -1, uy = -1, rolou = 0;
+    window.addEventListener('scroll', () => { rolou = Date.now(); }, { passive: true });
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const parado = e.clientX === ux && e.clientY === uy; ux = e.clientX; uy = e.clientY;
+      if (parado || Date.now() - rolou < 200) return;
+      const t = alvoDe(e.target); if (t) explicarTermo(t); else if (!(e.target.closest && e.target.closest('#guia'))) soltarTermo();
+    });
+    document.documentElement.addEventListener('pointerleave', soltarTermo);
     main.addEventListener('focusin', (e) => { if (e.target.classList && e.target.classList.contains('termo')) explicarTermo(e.target); });
     main.addEventListener('focusout', (e) => { if (e.target.classList && e.target.classList.contains('termo')) soltarTermo(); });
-    document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('.termo'); if (t) explicarTermo(t); else soltarTermo(); });   // toque no celular
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarTermo(); });
+    document.addEventListener('click', (e) => {   // toque no celular
+      if (e.target.closest && e.target.closest('button, a, input, .hit, #guia')) return;
+      const t = alvoDe(e.target); if (t) explicarTermo(t); else soltarTermo();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarTermo(true); });
   }
   function ligarGuia() {
     if (!$('#guia')) return;
