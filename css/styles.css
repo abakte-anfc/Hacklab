@@ -396,7 +396,8 @@ body[data-cen="C"] { --cen: #2E7D4F; --cen-claro: #DDF0E3; --cen-sombra: #A9D3B8
 .termo:hover { background: #FCE6D6; }
 .termo.ativo { background: var(--laranja); color: #fff; text-decoration: none; box-shadow: 0 0 0 3px var(--laranja), 0 3px 0 4px #B9551F; }
 .termo:focus-visible { outline: 3px solid var(--petroleo); outline-offset: 3px; }
-.rl, .passo, #cenarios tbody tr, #tres-aportes tbody tr, .ck { transition: background-color .15s, box-shadow .15s; }
+#como tbody tr, #como .lista-num li, .rl, .passo, #cenarios tbody tr, #tres-aportes tbody tr, .ck { transition: background-color .15s, box-shadow .15s; }
+.lista-num li.em-foco { padding-left: .4rem; }
 .em-foco { background: #FFF1E4 !important; box-shadow: inset 5px 0 0 var(--laranja); border-radius: 10px; }
 .rl.em-foco { margin: 0 -.6rem; padding-left: .6rem; padding-right: .6rem; }
 tr.em-foco > * { background: #FFF1E4 !important; }

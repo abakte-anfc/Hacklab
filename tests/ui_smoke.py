@@ -207,6 +207,13 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(80)
         ok(await pg.locator('.termo.ativo').count() == 0 and await texto(pg, '#guia-fala') == antes, 'Esc fecha a explicação e a Lina volta à fala da seção')
 
+        print('Como calculamos: a Lina explica as linhas')
+        tr = pg.locator('#como tbody tr').nth(3); await tr.scroll_into_view_if_needed(); await pg.wait_for_timeout(300); await tr.hover(); await pg.wait_for_timeout(150)
+        ok('margem da corretora' in (await texto(pg, '#guia-fala')).lower() and await pg.locator('#como tr.em-foco').count() == 1, 'linha da tabela de parâmetros: fica em destaque e a Lina explica em palavras simples')
+        tm = pg.locator('#como table').nth(1).locator('tbody tr').nth(2); await tm.scroll_into_view_if_needed(); await pg.wait_for_timeout(300); await tm.hover(); await pg.wait_for_timeout(150)
+        ok('Entrou' in await texto(pg, '#guia-fala'), 'linha da memória de cálculo: a Lina diz o que entrou, o que saiu e a conta')
+        await pg.keyboard.press('Escape'); await pg.mouse.move(2, 2)
+
         print('Lina guia')
         await pg.evaluate("window.scrollTo(0,0)"); await pg.wait_for_timeout(400)
         pg2 = await b.new_page(viewport={'width': 1280, 'height': 900}); await pg2.goto(URL); await pg2.wait_for_timeout(300)

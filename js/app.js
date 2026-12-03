@@ -850,7 +850,7 @@
     marcando = false;
   }
   // Linhas que a Lina também explica: recibo, etapas do caminho, tabela de cenários, checklist e três aportes.
-  const LINHAS = '.rl, .passo, #cenarios tbody tr, #tres-aportes tbody tr, .ck, .tab-resgate tbody tr';
+  const LINHAS = '.rl, .passo, #cenarios tbody tr, #tres-aportes tbody tr, .ck, .tab-resgate tbody tr, #como tbody tr, #como .lista-num li';
   const EXPLICA_CEN = {
     'Preço do dólar no dia': 'Quanto custa 1 dólar em reais nesse cenário, sem nenhum extra.',
     'Margem da corretora (spread)': 'Quanto a corretora cobra a mais em cima do preço do dólar. É o lucro dela no câmbio.',
@@ -863,6 +863,22 @@
     'Cotas recebidas': 'Quantos pedacinhos do investimento (cotas) você recebe em cada cenário.',
     'Troco em dólar': 'O que não completou uma cota. Fica com você e não é custo.',
     'Custo total': 'Tudo o que ficou pelo caminho: imposto, margem da corretora e taxa.',
+  };
+  // Tabela de parâmetros ("Como calculamos"): o que cada regra quer dizer, em palavras simples.
+  const EXPLICA_PARAM = {
+    'Aporte': 'É o único número que você digita: quanto quer investir, em reais.',
+    'IOF simulado': 'Um imposto de exemplo de 1%, cobrado primeiro, sobre o valor que você enviou.',
+    'Dólar de tela': 'O preço do dólar no dia, sem extras. No cenário B ele está mais caro.',
+    'Spread da corretora': 'A margem da corretora: ela vende o dólar um pouco mais caro que o preço do dia.',
+    'Câmbio efetivo': 'O preço que você realmente paga por dólar: o preço do dia mais a margem da corretora.',
+    'Taxa da estrutura': 'Um valor fixo em dólar, cobrado depois da troca, igual para qualquer valor investido.',
+    'Preço da cota': 'Quanto custa cada pedacinho do investimento. Aqui é US$ 10,00, um valor de exemplo.',
+    'Arredondamento do dinheiro': 'Quando a conta dá fração de centavo, arredondamos como na escola: de 5 para cima, sobe.',
+    'Arredondamento da cota': 'Só existe cota inteira. Se dá 197,6 cotas, você recebe 197, e o resto vira troco.',
+    'Saldo residual (troco)': 'O que não completa uma cota continua seu, em dólar. Não é custo.',
+    'Bloqueio por valor insuficiente': 'Se o valor não compra nem 1 cota, a operação não acontece e nada é cobrado.',
+    'Custo efetivo por dólar': 'Quanto saiu da sua conta para cada dólar comprado, contando imposto e margem.',
+    'Limite da simulação': 'O simulador aceita de 1 centavo até 10 milhões de reais.',
   };
   const limpa = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const corta = (s, n) => (s.length > n ? s.slice(0, s.lastIndexOf(' ', n)) + '…' : s);
@@ -879,6 +895,21 @@
     if (el.matches('#tres-aportes tbody tr')) {
       const c = [...el.children].map((x) => limpa(x.textContent));
       return [c[0], 'Com ' + c[0] + ' você recebe ' + c[1] + ' cotas e o caminho custa ' + c[2] + ' (' + c[3] + '). A taxa fixa sozinha pesa ' + c[4] + '.'];
+    }
+    if (el.matches('#como .lista-num li')) return ['Ordem das cobranças', 'Passo ' + ([...el.parentNode.children].indexOf(el) + 1) + ': ' + limpa(el.textContent)];
+    if (el.matches('#como tbody tr')) {
+      const cel = [...el.children].map((x) => limpa(x.textContent));
+      const cab = [...el.closest('table').querySelectorAll('thead th')].map((x) => limpa(x.textContent));
+      const tituloTab = limpa(el.closest('table').querySelector('caption') && el.closest('table').querySelector('caption').textContent);
+      if (EXPLICA_PARAM[cel[0]]) return [cel[0], EXPLICA_PARAM[cel[0]] + ' Aqui: ' + cel[1] + '.'];
+      if (/Memória/i.test(tituloTab)) {   // linha da memória de cálculo: # | etapa | antes | depois | custo | conta
+        const passo = document.querySelector('#passos li:nth-child(' + cel[0] + ') .explica');
+        return ['Etapa ' + cel[0] + ' · ' + cel[1], 'Entrou ' + cel[2] + ' e saiu ' + cel[3] + (cel[4] && cel[4] !== '—' ? ', e ficaram ' + cel[4] + ' pelo caminho' : '') + '. ' + (passo ? corta(limpa(passo.textContent), 190) : '')];
+      }
+      if (cab[1] && /Esperado/i.test(cab[1])) {   // conferência com os exemplos oficiais
+        return [cel[0], 'O desafio diz que o resultado deve ser ' + cel[1] + '. Nosso simulador dá ' + cel[2] + (/bate/i.test(cel[3] || '') ? ': bate certinho.' : '. Atenção: não bate.')];
+      }
+      return [cel[0], cab.slice(1).map((h, i) => h + ': ' + cel[i + 1]).filter((x) => !/: $/.test(x)).join(' · ')];
     }
     if (el.matches('.tab-resgate tbody tr')) { const c = [...el.children].map((x) => limpa(x.textContent)); return [c[0], c.slice(1).join(' · ')]; }
     return null;
