@@ -426,11 +426,10 @@ tr.em-foco > :first-child { box-shadow: inset 5px 0 0 var(--laranja); }
 .guia:hover .guia-fechar, .guia-fechar:focus-visible { opacity: 1; }
 .guia-fechar:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
 @media (hover: none) { .guia-fechar { opacity: .9; } }
-.guia-som { position: absolute; top: 0; left: -6px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--borda-forte); background: #fff; font: 1rem/1 var(--fonte); cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; z-index: 1; }
-.guia:hover .guia-som, .guia-som:focus-visible { opacity: 1; }
+.guia-som { position: absolute; top: 0; left: -6px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borda-forte); background: #fff; font: 1rem/1 var(--fonte); cursor: pointer; opacity: 1; box-shadow: 0 2px 5px rgba(35, 79, 94, .3); transition: background .15s, transform .15s; z-index: 2; }
+.guia-som:hover { transform: scale(1.08); }
 .guia-som:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
-.guia-som[aria-pressed="true"] { background: var(--laranja); opacity: 1; }
-@media (hover: none) { .guia-som { opacity: .9; } }
+.guia-som[aria-pressed="true"] { background: var(--laranja); }
 body.com-guia .cab-lina, body.com-guia .leg-lina, body.com-guia .hero-lina, body.com-guia .manchete-lina { display: none; }
 body.com-guia .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "form"; }
 body.com-guia .manchete { margin-top: 1.4rem; }

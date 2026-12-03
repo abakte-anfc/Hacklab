@@ -559,9 +559,9 @@
   function atualizaResgate(sim) {
     const saida = $('#rg-saida');
     if (!saida) return;
-    const n = state.cotasResgate, max = sim.resultado.cotas;
+    const n = state.cotasResgate, max = sim.resultado.cotas, cen = cenario(state.cenarioId);
     const resid = n === max ? sim.resultado.saldoResidualUsdCentavos : 0;
-    const rg = E.resgatar(n, resid, cenario(state.cenarioId));
+    const rg = E.resgatar(n, resid, cen);
     $('#rg-n').textContent = String(n);
     let extra = '';
     if (n === max) {
@@ -569,8 +569,23 @@
       extra = '<p class="rg-ida-volta">Ida e volta no mesmo dia: você enviou <strong>' + brl(sim.entrada.aporteCentavos) + '</strong> e recebe <strong>' + brl(rg.brlRecebidoCentavos) +
         '</strong>. A diferença de <strong>' + brl(perdeu) + '</strong> (' + pctDe(perdeu, sim.entrada.aporteCentavos) + ') é o custo de entrar e sair, mesmo sem o dólar mudar.</p>';
     }
+    // Mesma linguagem visual do recibo: uma linha por passo, cada uma com valor e UMA frase da Lina.
+    const linha = (rot, val, frase, cls) => '<li class="rl ' + (cls || '') + '"><div class="rl-topo"><span class="rl-rot">' + rot + '</span><span class="rl-val">' + val + '</span></div><p class="rl-frase">' + AVATAR_P + '<span>' + frase + '</span></p></li>';
+    const itens = [
+      linha('Valor das cotas', usd(rg.usdBrutoCentavos),
+        cotasTxt(n) + ' × ' + usd(E.PARAMETROS.precoCotaUsdCentavos) + (resid ? ' + ' + usd(resid) + ' de troco que voltou junto' : '') + ' = ' + usd(rg.usdBrutoCentavos) + '.'),
+      linha('Taxa de saída', '− ' + usd(rg.taxaUsdCentavos),
+        'Taxa fixa cobrada para sair, em dólar' + (rg.taxaUsdCentavos < E.PARAMETROS.resgateTaxaUsdCentavos ? ' (aqui limitada ao valor que você tem)' : '') + '.'),
+      linha('Fica em dólar', usd(rg.usdLiquidoCentavos),
+        usd(rg.usdBrutoCentavos) + ' − ' + usd(rg.taxaUsdCentavos) + ' = ' + usd(rg.usdLiquidoCentavos) + '.', 'rl-ok'),
+      linha('Câmbio de venda', dol(rg.cambioVendaX10000),
+        'A corretora compra seu dólar a ' + dol(rg.cambioVendaX10000) + ', um pouco menos que o dólar do dia (' + dol(cen.cotacaoX10000) + '): essa diferença é a margem dela (spread).'),
+      linha('Você recebe', '<strong>' + brl(rg.brlRecebidoCentavos) + '</strong>',
+        usd(rg.usdLiquidoCentavos) + ' × ' + dol(rg.cambioVendaX10000) + ' = ' + brl(rg.brlRecebidoCentavos) + '.', 'rl-total'),
+    ];
     saida.innerHTML = '<p class="rg-grande">Você recebe <strong>' + brl(rg.brlRecebidoCentavos) + '</strong></p>' + extra +
-      '<details class="conta"><summary>Ver a conta</summary><p class="mono">' + cotasTxt(n) + ' × ' + usd(E.PARAMETROS.precoCotaUsdCentavos) + (resid ? ' + ' + usd(resid) + ' de troco' : '') + ' = ' + rg.formula + '</p></details>';
+      '<ul class="rl-lista rl-lista-resgate">' + itens.join('') + '</ul>' +
+      '<p class="rec-conta ok">' + usd(rg.usdBrutoCentavos) + ' − ' + usd(rg.taxaUsdCentavos) + ' = ' + usd(rg.usdLiquidoCentavos) + ', convertido a ' + dol(rg.cambioVendaX10000) + ' = ' + brl(rg.brlRecebidoCentavos) + ' ✓</p>';
   }
 
   // ------------------------------------------------------------- 6. KYC fictício
